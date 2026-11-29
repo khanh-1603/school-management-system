@@ -9,6 +9,7 @@ import {
 } from '../../constants/audit';
 import { listAuditLogs } from '../../services/auditService';
 import { formatUtcToVietnamDateTime } from '../../utils/dateTime';
+import { normalizePositiveIntegerId } from '../../utils/id';
 
 /**
  * Bản ghi nhật ký kiểm toán trả về từ `GET /api/admin/audit-logs`.
@@ -58,13 +59,6 @@ const EMPTY_FILTERS = Object.freeze({
 });
 
 /**
- * Biểu thức kiểm tra chuỗi số nguyên dương cho `studentId`.
- *
- * @type {RegExp}
- */
-const POSITIVE_INTEGER_REGEX = /^[1-9]\d*$/;
-
-/**
  * Định dạng `oldValue` hoặc `newValue` để hiển thị chỉ đọc trong khung chi tiết.
  * Hỗ trợ cả trường hợp backend trả JSON object đã parse, chuỗi JSON thô hoặc `null`.
  *
@@ -94,25 +88,28 @@ function formatAuditPayload(value) {
 
 /**
  * Chuẩn hóa và kiểm tra hợp lệ bộ lọc phía client trước khi gọi API.
+ * `studentId` cho phép để trống; nếu có nhập thì bỏ số `0` thừa ở đầu (`02` -> `2`).
+ * `entityId` giữ nguyên kiểu `TEXT`, chỉ loại bỏ khoảng trắng hai đầu.
  * Backend vẫn là nguồn validate cuối cùng cho mọi tham số.
  *
  * @param {AuditLogFilters} rawFilters Giá trị đang nhập trong form lọc.
  * @returns {{ filters: AuditLogFilters | null, errorMessage: string | null }} Kết quả đã chuẩn hóa hoặc thông báo lỗi.
  */
 function normalizeAndValidateFilters(rawFilters) {
+  const studentIdCheck = normalizePositiveIntegerId(rawFilters.studentId);
+  if (!studentIdCheck.isEmpty && !studentIdCheck.isValid) {
+    return {
+      filters: null,
+      errorMessage: 'ID học sinh (studentId) phải là số nguyên dương hợp lệ.',
+    };
+  }
+
   const normalized = {
-    studentId: rawFilters.studentId.trim(),
+    studentId: studentIdCheck.isEmpty ? '' : studentIdCheck.value,
     action: rawFilters.action.trim(),
     entityType: rawFilters.entityType.trim(),
     entityId: rawFilters.entityId.trim(),
   };
-
-  if (normalized.studentId !== '' && !POSITIVE_INTEGER_REGEX.test(normalized.studentId)) {
-    return {
-      filters: null,
-      errorMessage: 'ID học sinh (studentId) phải là số nguyên dương.',
-    };
-  }
 
   if (normalized.action !== '' && !AUDIT_ACTION_VALUES.includes(normalized.action)) {
     return {

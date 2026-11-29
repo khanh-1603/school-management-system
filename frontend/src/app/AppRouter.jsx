@@ -5,6 +5,8 @@ import { GuestOnly, RequireAuth } from './RouteGuards';
 import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage, RoleHomePlaceholder } from '../pages/StatusPages';
 import AuditLogsPage from '../pages/admin/AuditLogsPage';
+import ParentAnnouncementsPage from '../pages/parent/ParentAnnouncementsPage';
+import TeacherAnnouncementsPage from '../pages/teacher/TeacherAnnouncementsPage';
 
 /**
  * Xử lý đường dẫn gốc `/`: tự động điều hướng về màn hình theo role hoặc `/login`.
@@ -50,6 +52,7 @@ export function AppRouter() {
               path="/parent/students"
               element={<RoleHomePlaceholder title="P-01 · Học sinh liên kết" />}
             />
+            <Route path="/parent/announcements" element={<ParentAnnouncementsPage />} />
           </Route>
 
           {/* Nhánh Giáo viên */}
@@ -58,6 +61,7 @@ export function AppRouter() {
               path="/teacher/classes"
               element={<RoleHomePlaceholder title="T-01 · Lớp/môn được phân công" />}
             />
+            <Route path="/teacher/announcements" element={<TeacherAnnouncementsPage />} />
           </Route>
 
           {/* Nhánh Quản trị viên */}
