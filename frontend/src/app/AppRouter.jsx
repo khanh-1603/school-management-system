@@ -7,6 +7,7 @@ import { NotFoundPage, RoleHomePlaceholder } from '../pages/StatusPages';
 import AuditLogsPage from '../pages/admin/AuditLogsPage';
 import ParentAnnouncementsPage from '../pages/parent/ParentAnnouncementsPage';
 import TeacherAnnouncementsPage from '../pages/teacher/TeacherAnnouncementsPage';
+import ParentLayout from '../layouts/ParentLayout';
 
 /**
  * Xử lý đường dẫn gốc `/`: tự động điều hướng về màn hình theo role hoặc `/login`.
@@ -48,29 +49,41 @@ export function AppRouter() {
 
           {/* Nhánh Phụ huynh */}
           <Route element={<RequireAuth allowedRoles={[ROLES.PARENT]} />}>
-            <Route
-              path="/parent/students"
-              element={<RoleHomePlaceholder title="P-01 · Học sinh liên kết" />}
-            />
-            <Route path="/parent/announcements" element={<ParentAnnouncementsPage />} />
+            <Route path="/parent" element={<ParentLayout />}>
+              {/* <Route index element={<Navigate to="students" replace />} />
+              <Route path="students" element={<ParentStudentsPage />} />
+              <Route path="grades" element={<ParentGradesPage />} />
+              <Route path="attendance" element={<ParentAttendancePage />} />
+              <Route path="leave-requests" element={<ParentLeaveRequestsPage />} />
+              <Route path="timetable" element={<ParentTimetablePage />} /> */}
+              <Route path="announcements" element={<ParentAnnouncementsPage />} />
+            </Route>
           </Route>
 
           {/* Nhánh Giáo viên */}
           <Route element={<RequireAuth allowedRoles={[ROLES.TEACHER]} />}>
-            <Route
-              path="/teacher/classes"
-              element={<RoleHomePlaceholder title="T-01 · Lớp/môn được phân công" />}
-            />
-            <Route path="/teacher/announcements" element={<TeacherAnnouncementsPage />} />
+            <Route path="/teacher" element={<TeacherLayout />}>
+              {/* <Route index element={<Navigate to="classes" replace />} />
+              <Route path="classes" element={<TeacherClassesPage />} />
+              <Route path="students" element={<TeacherStudentsPage />} />
+              <Route path="grades" element={<TeacherGradesPage />} />
+              <Route path="attendance" element={<TeacherAttendancePage />} />
+              <Route path="leave-requests" element={<TeacherLeaveRequestsPage />} /> */}
+              <Route path="announcements" element={<TeacherAnnouncementsPage />} />
+            </Route>
           </Route>
 
           {/* Nhánh Quản trị viên */}
           <Route element={<RequireAuth allowedRoles={[ROLES.ADMIN]} />}>
-            <Route
-              path="/admin/users"
-              element={<RoleHomePlaceholder title="A-02 · Tài khoản" />}
-            />
-            <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
+            <Route path="/admin" element={<AdminLayout />}>
+              {/* <Route index element={<Navigate to="users" replace />} />
+              <Route path="users" element={<AdminUsersPage />} />
+              <Route path="classes" element={<AdminClassesPage />} />
+              <Route path="students" element={<AdminStudentsPage />} />
+              <Route path="parent-students" element={<AdminParentStudentsPage />} />
+              <Route path="teaching-assignments" element={<AdminTeachingAssignmentsPage />} /> */}
+              <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+            </Route>
           </Route>
 
           {/* Mọi đường dẫn không khớp */}

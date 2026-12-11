@@ -1,556 +1,358 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  AlertCircle,
-  BarChart3,
-  Calendar,
-  ClipboardCheck,
-  FileSearch,
-  FileText,
-  GraduationCap,
-  LogOut,
-  Megaphone,
-  Menu,
-  X,
-} from 'lucide-react';
-import {
-  EmptyStateScreen,
-  ForbiddenScreen,
-  LoadingStateScreen,
-  NetworkErrorScreen,
-  StatusStateCard,
-} from '../../components/status';
-import {
-  formatCurrentVietnamDate,
-  formatUtcToVietnamDateTime,
-} from '../../utils/dateTime';
-
 /**
- * Danh sách 6 mục điều hướng chuẩn của phân hệ Phụ huynh (`P-07` active).
+ * Định dạng timestamp ISO 8601 UTC sang giờ Việt Nam (`DD/MM/YYYY · HH:mm`).
  *
- * @readonly
- * @type {ReadonlyArray<{ to: string, label: string, icon: import('lucide-react').LucideIcon, active: boolean }>}
+ * @param {string | undefined} isoString Chuỗi thời gian ISO 8601 từ API.
+ * @returns {string} Chuỗi ngày giờ hiển thị hoặc `'—'` nếu không hợp lệ.
  */
-const PARENT_NAV_ITEMS = Object.freeze([
-  { to: '/parent/students', label: 'Học sinh', icon: GraduationCap, active: false },
-  { to: '/parent/grades', label: 'Kết quả học tập', icon: BarChart3, active: false },
-  { to: '/parent/attendance', label: 'Điểm danh', icon: ClipboardCheck, active: false },
-  { to: '/parent/leave-requests', label: 'Đơn xin nghỉ', icon: FileText, active: false },
-  { to: '/parent/timetable', label: 'Thời khóa biểu', icon: Calendar, active: false },
-  { to: '/parent/announcements', label: 'Thông báo lớp', icon: Megaphone, active: true },
-]);
-
-/**
- * Lấy 2 ký tự viết tắt từ họ tên tiếng Việt để hiển thị trên avatar tròn.
- * Ví dụ: `"Nguyễn Minh Anh"` -> `"MA"`, `"Nguyễn Văn Hùng"` -> `"VH"`.
- *
- * @param {string | null | undefined} fullName Họ tên đầy đủ.
- * @param {string} [fallback='PH'] Chuỗi dự phòng khi tên rỗng.
- * @returns {string} Hai ký tự viết hoa.
- */
-function getNameInitials(fullName, fallback = 'PH') {
-  if (!fullName || typeof fullName !== 'string') {
-    return fallback;
+function formatAnnouncementTimestamp(isoString) {
+  if (!isoString) {
+    return '—';
   }
 
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    return String(isoString);
+  }
+
+  const formatter = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
+  const parts = formatter.formatToParts(parsed);
+  const map = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${map.day}/${map.month}/${map.year} · ${map.hour}:${map.minute}`;
+}
+
+/**
+ * Lấy 2 chữ cái viết tắt của tên học sinh cho avatar thẻ thông tin.
+ *
+ * @param {string | undefined} fullName Họ tên học sinh.
+ * @returns {string} Hai ký tự viết tắt.
+ */
+function getStudentInitials(fullName) {
+  const parts = String(fullName || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
   if (parts.length === 0) {
-    return fallback;
+    return 'HS';
   }
   if (parts.length === 1) {
     return parts[0].slice(0, 2).toUpperCase();
   }
-
-  const lastTwo = parts.slice(-2);
-  return `${lastTwo[0][0] || ''}${lastTwo[1][0] || ''}`.toUpperCase() || fallback;
+  return `${parts[parts.length - 2].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
 }
 
 /**
- * Định dạng timestamp ISO 8601 UTC sang dạng `DD/MM/YYYY · HH:mm` theo đúng đặc tả `P-07`.
- * Tận dụng `formatUtcToVietnamDateTime` để đảm bảo đồng bộ múi giờ `Asia/Ho_Chi_Minh`.
+ * Xác định thông báo có nhãn "Quan trọng" hay không.
  *
- * @param {string | null | undefined} isoTimestamp Chuỗi thời gian ISO 8601 UTC từ API.
- * @returns {string} Chuỗi ngày giờ dạng `DD/MM/YYYY · HH:mm` hoặc `—`.
- */
-function formatAnnouncementDateTime(isoTimestamp) {
-  const formatted = formatUtcToVietnamDateTime(isoTimestamp);
-  if (!formatted || formatted === '—') {
-    return '—';
-  }
-
-  const [datePart, timePart] = formatted.split(' ');
-  if (!datePart || !timePart) {
-    return formatted;
-  }
-
-  const shortTime = timePart.slice(0, 5);
-  return `${datePart} · ${shortTime}`;
-}
-
-/**
- * Xác định thông báo có thuộc nhóm `Quan trọng` hay không dựa trên các trường có thể có của DTO.
- *
- * @param {import('./ParentAnnouncementsPage').ClassAnnouncementItem} item Bản ghi thông báo.
- * @returns {boolean} `true` nếu là thông báo quan trọng.
+ * @param {Record<string, unknown>} item Bản ghi thông báo.
+ * @returns {boolean} `true` nếu thông báo ở mức quan trọng.
  */
 function isImportantAnnouncement(item) {
   if (item?.isImportant === true) {
     return true;
   }
-
-  const marker = String(item?.priority ?? item?.category ?? '').toUpperCase();
-  return marker === 'IMPORTANT' || marker === 'HIGH' || marker === 'URGENT';
+  const tag = String(item?.priority ?? item?.category ?? '').toUpperCase();
+  return tag === 'IMPORTANT' || tag === 'QUAN_TRONG';
 }
 
 /**
- * Chuẩn hóa nhãn người đăng hiển thị ở góc phải hàng meta (ví dụ: `GVCN Lê Thị Thu Hương`).
+ * Giao diện thuần cho nội dung chính màn hình `P-07 · Thông báo lớp`.
  *
- * @param {import('./ParentAnnouncementsPage').ClassAnnouncementItem} item Bản ghi thông báo.
- * @returns {string} Nhãn người đăng đã chuẩn hóa.
- */
-function formatAuthorLabel(item) {
-  const rawAuthor = String(item?.authorName ?? item?.createdByName ?? '').trim();
-  if (!rawAuthor) {
-    return 'Giáo viên chủ nhiệm';
-  }
-  if (/^gvcn\b/i.test(rawAuthor)) {
-    return rawAuthor;
-  }
-  return `GVCN ${rawAuthor}`;
-}
-
-/**
- * Ghép chuỗi thông tin lớp dưới tên học sinh (ví dụ: `AT200101 · An toàn K20-1 · AT20A`).
- *
- * @param {import('./ParentAnnouncementsPage').LinkedStudentItem} student Học sinh đang chọn.
- * @returns {string} Chuỗi metadata ngăn cách bởi dấu chấm giữa `·`.
- */
-function formatStudentSubline(student) {
-  return [student.studentCode, student.className, student.classCode]
-    .map((part) => String(part || '').trim())
-    .filter(Boolean)
-    .join(' · ');
-}
-
-/**
- * Props đầu vào cho giao diện thuần `ParentAnnouncementsView`.
- *
- * @typedef {object} ParentAnnouncementsViewProps
- * @property {{ fullName?: string, role?: string } | null} user Thông tin tài khoản phụ huynh đang đăng nhập.
- * @property {import('./ParentAnnouncementsPage').LinkedStudentItem[]} students Danh sách con đã liên kết.
- * @property {import('./ParentAnnouncementsPage').LinkedStudentItem | null} selectedStudent Học sinh đang được chọn xem.
- * @property {import('./ParentAnnouncementsPage').ClassAnnouncementItem[]} items Danh sách thông báo của lớp.
- * @property {boolean} isLoading Trạng thái đang tải dữ liệu học sinh hoặc thông báo.
- * @property {boolean} isLoggingOut Trạng thái đang xử lý đăng xuất.
- * @property {import('./ParentAnnouncementsPage').ParentAnnouncementError | null} error Trạng thái lỗi hiện tại nếu có.
- * @property {(studentId: string) => void} onSelectStudent Handler đổi học sinh đang xem.
- * @property {() => void} onRetry Handler tải lại dữ liệu.
- * @property {() => void} onGoHome Handler điều hướng về trang chính phụ huynh.
- * @property {() => Promise<void>} onLogout Handler đăng xuất khỏi hệ thống.
- * @property {() => Promise<void>} onSwitchAccount Handler đăng xuất và chuyển sang trang đăng nhập.
- */
-
-/**
- * Giao diện hiển thị thuần cho màn hình `P-07 · Thông báo lớp` (vai trò Phụ huynh, chế độ chỉ đọc).
- *
- * @param {ParentAnnouncementsViewProps} props Toàn bộ dữ liệu và callback từ `ParentAnnouncementsPage`.
- * @returns {import('react').JSX.Element} Cây giao diện responsive đầy đủ cho màn `P-07`.
+ * @param {object} props Props từ `ParentAnnouncementsPage`.
+ * @param {Array<Record<string, any>>} props.students Danh sách học sinh liên kết.
+ * @param {Record<string, any> | null} props.selectedStudent Học sinh đang chọn.
+ * @param {Array<Record<string, any>>} props.items Danh sách thông báo của lớp.
+ * @param {Set<string>} props.readIds Tập ID thông báo đã đọc chi tiết.
+ * @param {boolean} props.isLoading Cờ đang tải dữ liệu.
+ * @param {{ kind: 'forbidden' | 'not_found' | 'server', message: string } | null} props.error Lỗi tải dữ liệu nếu có.
+ * @param {(studentId: string) => void} [props.onSelectStudent] Callback đổi học sinh đang xem.
+ * @param {(announcementId: string) => void} [props.onActivateAnnouncement] Callback khi bấm vào thẻ thông báo.
+ * @param {() => void} [props.onRetry] Callback thử tải lại dữ liệu.
+ * @param {() => void} [props.onGoHome] Callback quay về `P-01`.
+ * @param {() => void} [props.onSwitchAccount] Callback đổi tài khoản.
+ * @returns {import('react').JSX.Element} Nội dung chính bên trong `<main>`.
  */
 export default function ParentAnnouncementsView({
-  user,
-  students,
-  selectedStudent,
-  items,
-  isLoading,
-  isLoggingOut,
-  error,
+  students = [],
+  selectedStudent = null,
+  items = [],
+  readIds = new Set(),
+  isLoading = false,
+  error = null,
   onSelectStudent,
+  onActivateAnnouncement,
   onRetry,
   onGoHome,
-  onLogout,
   onSwitchAccount,
 }) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    function handleKeyDown(event) {
-      if (event.key === 'Escape' && mobileMenuOpen) {
-        setMobileMenuOpen(false);
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileMenuOpen]);
-
-  const parentDisplayName = user?.fullName || 'Phụ huynh';
-  const parentInitials = getNameInitials(parentDisplayName, 'PH');
-
-  /**
-   * Render nội dung Sidebar dùng chung cho Desktop (`w-64`) và Mobile Drawer.
-   *
-   * @returns {import('react').JSX.Element} Khối điều hướng Phụ huynh.
-   */
-  const renderSidebarContent = () => (
-    <>
-      <div className="flex flex-col gap-6">
-        {/* Brand Lockup: Mái Trường Mở */}
-        <div className="flex items-center gap-3 px-2 pt-2">
-          <svg
-            width="32"
-            height="32"
-            viewBox="0 0 36 36"
-            fill="none"
-            aria-hidden="true"
-            className="shrink-0"
-          >
-            <rect width="36" height="36" rx="8" fill="#FFFFFF" fillOpacity="0.14" />
-            <path
-              d="M8 17L18 10L28 17"
-              stroke="#FFFFFF"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M11 19V25.5C11 26.05 11.45 26.5 12 26.5H18V19.5L11 19Z"
-              fill="#93C5FD"
-            />
-            <path
-              d="M25 19V25.5C25 26.05 24.55 26.5 24 26.5H18V19.5L25 19Z"
-              fill="#FFFFFF"
-            />
-          </svg>
-          <div className="min-w-0">
-            <div className="text-title-md text-on-primary-navy leading-tight">
-              Sổ liên lạc điện tử
-            </div>
-            <div className="text-label-sm text-on-navy-secondary mt-0.5">
-              Kết nối cùng gia đình
-            </div>
-          </div>
-        </div>
-
-        {/* Parent Navigation */}
-        <nav aria-label="Điều hướng chính" className="flex flex-col gap-1.5">
-          <span className="px-3 pb-1 text-label-sm text-on-navy-secondary uppercase tracking-wider">
-            Phụ huynh
-          </span>
-
-          {PARENT_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                aria-current={item.active ? 'page' : undefined}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`h-12 px-3 rounded flex items-center gap-3 transition-colors ${
-                  item.active
-                    ? 'bg-primary-blue text-on-primary-blue shadow-sm text-body-strong'
-                    : 'text-on-primary-navy hover:bg-navy-hover text-body-md'
-                }`}
-              >
-                <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* Sidebar Footer */}
-      <div className="pt-4 border-t border-on-navy-secondary/20 flex flex-col gap-3 px-2">
-        <div className="text-label-sm text-on-navy-secondary">
-          Cổng thông tin nhà trường
-        </div>
-        <button
-          type="button"
-          onClick={onLogout}
-          disabled={isLoggingOut}
-          className="h-control-height px-3 rounded flex items-center gap-3 text-on-primary-navy hover:bg-navy-hover transition-colors text-left cursor-pointer disabled:opacity-60"
-        >
-          <LogOut className="w-5 h-5 shrink-0" aria-hidden="true" />
-          <span className="text-body-strong">
-            {isLoggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}
-          </span>
-        </button>
-      </div>
-    </>
-  );
-
-  /**
-   * Render vùng danh sách thông báo hoặc màn hình trạng thái tương ứng.
-   *
-   * @returns {import('react').JSX.Element} Nội dung vùng danh sách thông báo.
-   */
-  const renderAnnouncementsBody = () => {
-    if (isLoading) {
-      return (
-        <LoadingStateScreen
-          title="Thông báo lớp"
-          description="Đang tải danh sách thông báo từ giáo viên chủ nhiệm..."
-          showFilters={false}
-          showKpis={false}
-          columns={['Phân loại', 'Tiêu đề thông báo', 'Người đăng', 'Thời gian']}
-          rowsCount={3}
-        />
-      );
-    }
-
-    if (error?.kind === 'forbidden') {
-      return (
-        <ForbiddenScreen
-          userRole="Phụ huynh"
-          userName={parentDisplayName}
-          targetArea="Thông báo lớp"
-          onGoHome={onGoHome}
-          onSwitchAccount={onSwitchAccount}
-        />
-      );
-    }
-
-    if (error?.kind === 'not_found') {
-      return (
-        <StatusStateCard
-          variant="warning"
-          icon={FileSearch}
-          badge="HTTP 404 · Not Found"
-          title="Không tìm thấy thông báo lớp"
-          description={
-            error.message || 'Không tìm thấy lớp học hoặc thông báo được yêu cầu.'
-          }
-          primaryAction={{ label: 'Thử lại', onClick: onRetry }}
-          secondaryAction={{ label: 'Quay về trang chính', onClick: onGoHome }}
-        />
-      );
-    }
-
-    if (error?.kind === 'server') {
-      return <NetworkErrorScreen onRetry={onRetry} onGoHome={onGoHome} />;
-    }
-
-    if (error) {
-      return (
-        <StatusStateCard
-          variant="danger"
-          icon={AlertCircle}
-          badge="Lỗi tải dữ liệu"
-          title="Không thể hiển thị thông báo lớp"
-          description={error.message || 'Đã xảy ra lỗi ngoài dự kiến. Vui lòng thử lại.'}
-          primaryAction={{ label: 'Thử lại', onClick: onRetry }}
-          secondaryAction={{ label: 'Quay về trang chính', onClick: onGoHome }}
-        />
-      );
-    }
-
-    if (students.length === 0) {
-      return (
-        <EmptyStateScreen
-          title="Thông báo lớp"
-          description="Tài khoản chưa được liên kết với hồ sơ học sinh."
-          showFilters={false}
-          emptyTitle="Chưa có học sinh liên kết"
-          emptyDescription="Tài khoản phụ huynh hiện chưa liên kết với học sinh nào. Vui lòng liên hệ nhà trường để cập nhật hồ sơ con."
-          primaryActionLabel="Quay về trang chính"
-          onPrimaryAction={onGoHome}
-          onReload={onRetry}
-        />
-      );
-    }
-
-    if (items.length === 0) {
-      return (
-        <EmptyStateScreen
-          title="Thông báo lớp"
-          description="Tin tức và nhắc việc từ giáo viên chủ nhiệm lớp đang theo dõi."
-          showFilters={false}
-          emptyTitle="Lớp chưa có thông báo mới"
-          emptyDescription="Giáo viên chủ nhiệm chưa đăng thông báo nào cho lớp học này."
-          primaryActionLabel="Tải lại"
-          onPrimaryAction={onRetry}
-          onReload={onRetry}
-        />
-      );
-    }
-
-    return (
-      <section aria-label="Danh sách thông báo lớp" className="flex flex-col gap-4">
-        {items.map((item) => {
-          const important = isImportantAnnouncement(item);
-          return (
-            <article
-              key={item.id}
-              className={`bg-surface rounded-md p-6 flex flex-col gap-3 ${
-                important ? 'border border-border-strong' : 'border border-border'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-4 flex-wrap">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  {important ? (
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-info-soft text-on-info-soft text-label-sm">
-                      Quan trọng
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-soft-blue text-on-soft-blue text-label-sm">
-                      Thông báo lớp
-                    </span>
-                  )}
-                  <span className="text-mono-sm text-text-secondary">
-                    {formatAnnouncementDateTime(item.createdAt)}
-                  </span>
-                </div>
-
-                <span className="text-label-sm text-text-secondary">
-                  {formatAuthorLabel(item)}
-                </span>
-              </div>
-
-              <h3 className="text-headline-md text-text-primary">{item.title}</h3>
-
-              <p className="text-body-md text-text-primary max-w-prose whitespace-pre-line">
-                {item.content}
-              </p>
-            </article>
-          );
-        })}
-      </section>
-    );
-  };
+  const unreadBellCount = items.reduce((count, item) => {
+    const id = String(item?.id ?? '');
+    return id && !readIds.has(id) ? count + 1 : count;
+  }, 0);
 
   return (
-    <div className="min-h-screen flex bg-background text-text-primary">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 shrink-0 bg-primary-navy text-on-primary-navy min-h-screen flex-col justify-between p-4">
-        {renderSidebarContent()}
-      </aside>
+    <div className="flex flex-col gap-6">
+      {/* Tiêu đề trang */}
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-headline text-headline-lg text-text-primary">Thông báo lớp</h1>
+          <p className="font-body text-body-md text-text-secondary">
+            Tin tức và nhắc việc từ giáo viên chủ nhiệm lớp đang theo dõi.
+          </p>
+        </div>
 
-      {/* Mobile & Tablet Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-text-primary/50"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 w-64 max-w-[80vw] bg-primary-navy text-on-primary-navy min-h-screen flex flex-col justify-between p-4">
+        {!isLoading && !error && unreadBellCount > 0 && (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-danger-soft text-on-danger-soft font-label text-label-sm">
+            <span className="w-2 h-2 rounded-full bg-danger-strong" aria-hidden="true" />
+            <span>{unreadBellCount} thông báo chưa đọc</span>
+          </span>
+        )}
+      </div>
+
+      {/* Trạng thái lỗi 403 / 404 / 500 */}
+      {error && (
+        <section
+          role="alert"
+          className="bg-surface border border-border-strong rounded-md p-6 flex flex-col gap-4 max-w-2xl"
+        >
+          <div className="flex items-start gap-3">
+            <span
+              className="material-symbols-outlined text-[24px] text-danger-strong shrink-0 mt-0.5"
+              aria-hidden="true"
+            >
+              {error.kind === 'forbidden' ? 'lock' : 'error'}
+            </span>
+            <div className="flex flex-col gap-1">
+              <h2 className="font-headline text-headline-md text-text-primary">
+                {error.kind === 'forbidden'
+                  ? 'Không có quyền truy cập'
+                  : error.kind === 'not_found'
+                    ? 'Không tìm thấy dữ liệu'
+                    : 'Không tải được thông báo lớp'}
+              </h2>
+              <p className="font-body text-body-md text-text-secondary">{error.message}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            {error.kind === 'server' && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="h-control-height px-4 rounded bg-primary-blue hover:bg-primary-blue-hover text-on-primary-blue font-label text-label-md transition-colors duration-state-change cursor-pointer"
+              >
+                Thử lại
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="absolute right-3 top-3 w-10 h-10 rounded flex items-center justify-center text-on-primary-navy hover:bg-navy-hover cursor-pointer"
-              aria-label="Đóng menu"
+              onClick={onGoHome}
+              className="h-control-height px-4 rounded border border-border-strong bg-surface hover:bg-soft-blue/40 hover:border-primary-blue text-text-primary font-label text-label-md transition-colors duration-state-change cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              Quay về trang chính
             </button>
-            {renderSidebarContent()}
-          </aside>
+            {error.kind === 'forbidden' && (
+              <button
+                type="button"
+                onClick={onSwitchAccount}
+                className="h-control-height px-4 rounded border border-border-strong bg-surface hover:bg-soft-blue/40 hover:border-primary-blue text-text-primary font-label text-label-md transition-colors duration-state-change cursor-pointer"
+              >
+                Đổi tài khoản
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Trạng thái đang tải */}
+      {!error && isLoading && (
+        <div className="flex flex-col gap-4" aria-busy="true" aria-label="Đang tải thông báo lớp">
+          <div className="h-24 rounded-md bg-surface border border-border animate-pulse" />
+          <div className="h-36 rounded-md bg-surface border border-border animate-pulse" />
+          <div className="h-36 rounded-md bg-surface border border-border animate-pulse" />
         </div>
       )}
 
-      {/* Main Workspace */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Header Bar */}
-        <header className="h-20 bg-surface border-b border-border px-page-mobile lg:px-page-desktop flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden w-11 h-11 rounded flex items-center justify-center text-text-primary hover:bg-background cursor-pointer"
-              aria-label="Mở menu"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
+      {/* Phụ huynh chưa có học sinh liên kết */}
+      {!error && !isLoading && students.length === 0 && (
+        <section className="bg-surface border border-border rounded-md p-8 flex flex-col items-center text-center gap-3">
+          <span
+            className="material-symbols-outlined text-[36px] text-text-muted"
+            aria-hidden="true"
+          >
+            school
+          </span>
+          <h2 className="font-headline text-headline-md text-text-primary">
+            Chưa có học sinh liên kết
+          </h2>
+          <p className="font-body text-body-md text-text-secondary max-w-md">
+            Chưa có học sinh liên kết. Vui lòng liên hệ nhà trường để được cập nhật hồ sơ con.
+          </p>
+        </section>
+      )}
 
-            <div className="flex items-center gap-2 text-label-md text-text-secondary">
-              <span>Phụ huynh</span>
-              <span aria-hidden="true">/</span>
-              <span className="text-text-primary">Thông báo lớp</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-soft-blue text-on-soft-blue flex items-center justify-center text-label-md">
-              {parentInitials}
-            </div>
-            <div className="hidden sm:flex flex-col">
-              <span className="text-body-strong text-text-primary leading-tight">
-                {parentDisplayName}
-              </span>
-              <span className="text-label-sm text-text-secondary">Phụ huynh</span>
-            </div>
-          </div>
-        </header>
-
-        {/* Page Content */}
-        <main className="flex-1 p-page-mobile lg:p-page-desktop flex flex-col gap-6">
-          {/* Page Title */}
-          <div className="flex flex-col gap-1">
-            <h1 className="text-headline-lg text-text-primary">Thông báo lớp</h1>
-            <p className="text-body-md text-text-secondary">
-              Tin tức và nhắc việc từ giáo viên chủ nhiệm lớp đang theo dõi.
-            </p>
-          </div>
-
-          {/* Split Student Info Card + Student Selector Dropdown */}
-          {selectedStudent && (
-            <section
-              aria-label="Thông tin học sinh đang xem"
-              className="bg-surface border border-border rounded-md p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-11 h-11 rounded-full bg-soft-blue text-on-soft-blue flex items-center justify-center text-title-md shrink-0">
-                  {getNameInitials(selectedStudent.fullName, 'HS')}
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2 className="text-headline-md text-text-primary">
-                      {selectedStudent.fullName}
-                    </h2>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-soft-blue text-on-soft-blue text-label-sm">
-                      Đang theo dõi
-                    </span>
-                  </div>
-                  <p className="text-mono-sm text-text-primary">
-                    {formatStudentSubline(selectedStudent) || `Mã lớp #${selectedStudent.classId}`}
-                  </p>
-                </div>
+      {/* Thẻ học sinh đang xem + danh sách thông báo */}
+      {!error && !isLoading && selectedStudent && (
+        <>
+          <section
+            aria-label="Thông tin học sinh đang xem"
+            className="bg-surface border border-border rounded-md p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-11 h-11 rounded-full bg-soft-blue text-on-soft-blue flex items-center justify-center font-title text-title-md shrink-0">
+                {getStudentInitials(selectedStudent.fullName)}
               </div>
-
-              {students.length > 0 && (
-                <label className="flex flex-col gap-1.5 w-full md:w-auto md:min-w-[280px]">
-                  <span className="text-label-sm text-text-secondary">
-                    Học sinh đang xem
+              <div className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h2 className="font-headline text-headline-md text-text-primary">
+                    {selectedStudent.fullName}
+                  </h2>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-soft-blue text-on-soft-blue font-label text-label-sm">
+                    Đang theo dõi
                   </span>
-                  <select
-                    name="studentId"
-                    value={selectedStudent.id}
-                    onChange={(e) => onSelectStudent(e.target.value)}
-                    disabled={isLoading}
-                    className="h-control-height w-full px-3.5 rounded border border-border-strong bg-surface text-body-strong text-text-primary focus:border-2 focus:border-primary-navy focus:outline-none transition-colors disabled:opacity-60"
+                </div>
+                <p className="font-mono text-mono-sm text-text-primary">
+                  {[
+                    selectedStudent.studentCode,
+                    selectedStudent.className,
+                    selectedStudent.classCode,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+            </div>
+
+            <label className="flex flex-col gap-1.5 min-w-[280px]">
+              <span className="font-label text-label-sm text-text-secondary">
+                Học sinh đang xem
+              </span>
+              <select
+                value={selectedStudent.id}
+                onChange={(event) => onSelectStudent?.(event.target.value)}
+                className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-strong text-text-primary focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change cursor-pointer"
+              >
+                {students.map((student) => (
+                  <option key={student.id} value={student.id}>
+                    {student.studentCode
+                      ? `${student.fullName} · ${student.studentCode}`
+                      : student.fullName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </section>
+
+          {items.length === 0 ? (
+            <section className="bg-surface border border-border rounded-md p-8 flex flex-col items-center text-center gap-3">
+              <span
+                className="material-symbols-outlined text-[36px] text-text-muted"
+                aria-hidden="true"
+              >
+                campaign
+              </span>
+              <h2 className="font-headline text-headline-md text-text-primary">Chưa có dữ liệu</h2>
+              <p className="font-body text-body-md text-text-secondary max-w-md">
+                Lớp hiện chưa có thông báo mới từ giáo viên chủ nhiệm.
+              </p>
+            </section>
+          ) : (
+            <section aria-label="Danh sách thông báo lớp" className="flex flex-col gap-4">
+              {items.map((item) => {
+                const itemId = String(item?.id ?? '');
+                const isUnread = itemId !== '' && !readIds.has(itemId);
+                const important = isImportantAnnouncement(item);
+                const authorLabel = item?.authorName || item?.createdByName || 'Giáo viên chủ nhiệm';
+
+                return (
+                  <article
+                    key={itemId}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={!isUnread}
+                    onClick={() => onActivateAnnouncement?.(itemId)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onActivateAnnouncement?.(itemId);
+                      }
+                    }}
+                    className={[
+                      'group bg-surface rounded-md p-6 flex flex-col gap-3 cursor-pointer transition-all duration-state-change',
+                      'hover:bg-soft-blue/40 hover:border-primary-blue hover:shadow-sm active:bg-soft-blue/70',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-navy',
+                      isUnread ? 'border border-border-strong' : 'border border-border',
+                    ].join(' ')}
                   >
-                    {students.map((student) => (
-                      <option key={student.id} value={student.id}>
-                        {student.studentCode
-                          ? `${student.fullName} · ${student.studentCode}`
-                          : student.fullName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+                    <div className="flex items-center justify-between gap-4 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {isUnread && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-danger-soft text-on-danger-soft font-label text-label-sm">
+                            <span
+                              className="w-2 h-2 rounded-full bg-danger-strong"
+                              aria-hidden="true"
+                            />
+                            <span
+                              className="material-symbols-outlined text-[15px] text-danger-strong"
+                              style={{ fontVariationSettings: "'FILL' 1" }}
+                              aria-hidden="true"
+                            >
+                              notifications_active
+                            </span>
+                            <span>Mới</span>
+                          </span>
+                        )}
+
+                        {important ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-info-soft text-on-info-soft font-label text-label-sm">
+                            Quan trọng
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-soft-blue text-on-soft-blue font-label text-label-sm">
+                            Thông báo lớp
+                          </span>
+                        )}
+
+                        <span className="font-mono text-mono-sm text-text-secondary">
+                          {formatAnnouncementTimestamp(item?.createdAt)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        {isUnread && (
+                          <span className="font-label text-label-sm text-primary-blue opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-state-change">
+                            Bấm để đánh dấu đã đọc
+                          </span>
+                        )}
+                        <span className="font-label text-label-sm text-text-secondary">
+                          {authorLabel}
+                        </span>
+                      </div>
+                    </div>
+
+                    <h3 className="font-headline text-headline-md text-text-primary group-hover:text-primary-navy transition-colors duration-state-change">
+                      {item?.title}
+                    </h3>
+
+                    <p className="font-body text-body-md text-text-primary w-full text-pretty whitespace-pre-line">
+                      {item?.content}
+                    </p>
+                  </article>
+                );
+              })}
             </section>
           )}
-
-          {/* Announcements List / Status States */}
-          {renderAnnouncementsBody()}
-
-          {/* Page Footer */}
-          <footer className="mt-auto pt-4 border-t border-border flex items-center justify-between text-label-sm text-text-secondary">
-            <span>Sổ liên lạc điện tử</span>
-            <span>{formatCurrentVietnamDate()}</span>
-          </footer>
-        </main>
-      </div>
+        </>
+      )}
     </div>
   );
 }
