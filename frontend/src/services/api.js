@@ -40,6 +40,17 @@ function buildQueryString(params) {
   return query ? `?${query}` : '';
 }
 
+let unauthorizedHandler = null;
+
+/**
+ * Đăng ký callback xử lý toàn cục khi bất kỳ API nào trả về 401 / UNAUTHENTICATED.
+ *
+ * @param {(() => void) | null} handler
+ */
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
 /**
  * Hàm gọi API trung tâm cho toàn bộ ứng dụng.
  *
@@ -91,8 +102,12 @@ export async function request(path, { method = 'GET', params, body, signal } = {
 
   if (!response.ok || !payload?.success) {
     const err = payload?.error;
+    const code = err?.code || 'INTERNAL_ERROR';
+    if ((response.status === 401 || code === 'UNAUTHENTICATED') && path !== '/auth/login') {
+      unauthorizedHandler?.();
+    }
     throw new ApiError(
-      err?.code || 'INTERNAL_ERROR',
+      code,
       err?.message || 'Đã xảy ra lỗi hệ thống. Vui lòng thử lại.',
       response.status,
       err?.fields || null

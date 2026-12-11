@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { ApiError } from '../services/api';
+import { ApiError, setUnauthorizedHandler } from '../services/api';
 import * as authService from '../services/authService';
 
 /** Context lưu trạng thái xác thực và các hành động phiên đăng nhập. */
@@ -22,6 +22,7 @@ export function AuthProvider({ children }) {
   const [status, setStatus] = useState('checking');
   const [user, setUser] = useState(null);
   const [sessionError, setSessionError] = useState(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   /** Giữ AbortController hiện hành để hủy request kiểm tra phiên cũ khi gọi lại hoặc unmount. */
   const abortRef = useRef(null);
@@ -40,6 +41,7 @@ export function AuthProvider({ children }) {
     try {
       const data = await authService.getMe({ signal: controller.signal });
       setUser(data.user);
+      setSessionExpired(false);
       setStatus('authenticated');
     } catch (err) {
       if (err.name === 'AbortError') return;
@@ -65,12 +67,20 @@ export function AuthProvider({ children }) {
 
   /**
    * Xóa sạch dữ liệu người dùng ở client khi phát hiện hết phiên (401) từ bất kỳ API nào.
+   *
+   * @param {boolean} [expired=false] Đánh dấu phiên bị hết hạn để hiển thị banner S-401 ở `/login`
    */
-  const clearSession = useCallback(() => {
+  const clearSession = useCallback((expired = false) => {
     setUser(null);
     setSessionError(null);
+    setSessionExpired(Boolean(expired));
     setStatus('unauthenticated');
   }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => clearSession(true));
+    return () => setUnauthorizedHandler(null);
+  }, [clearSession]);
 
   /**
    * Thực hiện đăng nhập và cập nhật trạng thái người dùng từ phản hồi server.
@@ -82,6 +92,7 @@ export function AuthProvider({ children }) {
     const data = await authService.login(credentials);
     setUser(data.user);
     setSessionError(null);
+    setSessionExpired(false);
     setStatus('authenticated');
     return data.user;
   }, []);
@@ -108,6 +119,7 @@ export function AuthProvider({ children }) {
     status,
     user,
     sessionError,
+    sessionExpired,
     checkSession,
     login,
     logout,

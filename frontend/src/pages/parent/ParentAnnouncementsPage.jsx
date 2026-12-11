@@ -1,118 +1,147 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
+import { api } from '../../services/api';
 import { listClassAnnouncements } from '../../services/announcementService';
-import { formatUtcToVietnamDateTime } from '../../utils/dateTime';
 import { normalizePositiveIntegerId } from '../../utils/id';
+import ParentAnnouncementsView from './ParentAnnouncementsView';
 
 /**
- * Bản ghi thông báo lớp trả về từ `GET /api/classes/:id/announcements`.
+ * Thông tin một học sinh đã liên kết với tài khoản phụ huynh (`GET /students`).
+ *
+ * @typedef {object} LinkedStudentItem
+ * @property {string} id ID học sinh.
+ * @property {string} studentCode Mã học sinh (ví dụ: `AT200101`).
+ * @property {string} fullName Họ và tên học sinh.
+ * @property {string} classId ID lớp học hiện tại của học sinh (`class.id`).
+ * @property {string} className Tên lớp học (`class.name`).
+ * @property {string} classCode Mã lớp học (`class.classCode`).
+ */
+
+/**
+ * Bản ghi thông báo lớp trả về từ `GET /classes/:id/announcements`.
  *
  * @typedef {object} ClassAnnouncementItem
- * @property {string} id Mã định danh thông báo.
+ * @property {string} id ID thông báo.
+ * @property {string} [classId] ID lớp học nhận thông báo.
  * @property {string} title Tiêu đề thông báo.
- * @property {string} content Nội dung chi tiết của thông báo.
- * @property {string} createdAt Thời điểm đăng dạng ISO 8601 UTC.
+ * @property {string} content Nội dung chi tiết thông báo.
+ * @property {'IMPORTANT' | 'NORMAL' | 'CLASS' | string} [priority] Mức độ ưu tiên hoặc phân loại thông báo.
+ * @property {'IMPORTANT' | 'CLASS' | string} [category] Nhãn phân loại nếu backend trả theo trường `category`.
+ * @property {boolean} [isImportant] Cờ đánh dấu thông báo quan trọng nếu backend trả boolean.
+ * @property {string} [authorName] Tên giáo viên đăng thông báo.
+ * @property {string} [createdByName] Tên người tạo (tương thích ngược DTO backend).
+ * @property {string} createdAt Thời điểm tạo dạng ISO 8601 UTC.
  */
 
 /**
- * Trạng thái lỗi chuẩn hóa cho trang P-07.
+ * Trạng thái lỗi chuẩn hóa cho màn hình `P-07`.
  *
- * @typedef {object} AnnouncementPageError
- * @property {'validation' | 'forbidden' | 'not_found' | 'server'} kind Phân loại lỗi để hiển thị đúng thông báo và nút hành động.
- * @property {string} message Thông báo lỗi hiển thị cho người dùng.
+ * @typedef {object} ParentAnnouncementError
+ * @property {'forbidden' | 'not_found' | 'server'} kind Phân loại lỗi để quyết định màn hình trạng thái.
+ * @property {string} message Thông báo lỗi hiển thị cho phụ huynh.
  */
 
 /**
- * Props tùy chọn cho màn hình P-07.
- * Khi hoàn thiện API `GET /api/students` và ngữ cảnh chọn con, chỉ cần truyền
- * `classId` (từ `student.class.id`) vào component này; bộ nhập `classId` tạm sẽ tự ẩn.
+ * Chuẩn hóa một phần tử học sinh liên kết từ `GET /students`.
+ * Hỗ trợ cả cấu trúc chuẩn `{ id, studentCode, fullName, class: { id, name, classCode } }`
+ * lẫn cấu trúc phẳng phòng trường hợp truyền từ props/context.
  *
- * @typedef {object} ParentAnnouncementsPageProps
- * @property {string | number | null} [classId] ID lớp của học sinh đang chọn từ context/parent layout.
- * @property {string | null} [classLabel] Tên/nhãn lớp hiển thị kèm (ví dụ `AT20A`).
+ * @param {Record<string, unknown>} raw Đối tượng học sinh thô từ API hoặc context.
+ * @returns {LinkedStudentItem} Đối tượng học sinh đã chuẩn hóa kiểu chuỗi.
  */
+function normalizeLinkedStudent(raw) {
+  const nestedClass =
+    raw?.class && typeof raw.class === 'object'
+      ? /** @type {Record<string, unknown>} */ (raw.class)
+      : null;
+
+  return {
+    id: String(raw?.id ?? raw?.studentId ?? ''),
+    studentCode: String(raw?.studentCode ?? raw?.code ?? ''),
+    fullName: String(raw?.fullName ?? raw?.name ?? 'Học sinh'),
+    classId: String(nestedClass?.id ?? raw?.classId ?? raw?.classroomId ?? ''),
+    className: String(nestedClass?.name ?? raw?.className ?? ''),
+    classCode: String(nestedClass?.classCode ?? raw?.classCode ?? ''),
+  };
+}
 
 /**
- * Màn hình `P-07 · Thông báo lớp` (`/parent/announcements`) dành cho vai trò `PARENT`.
+ * Sắp xếp danh sách thông báo theo thời gian đăng mới nhất lên đầu (`createdAt` giảm dần).
  *
- * Tính năng:
- * - Gọi `GET /api/classes/:id/announcements` theo `classId` hợp lệ; bỏ qua nếu thiếu ID.
- * - Khi chưa có prop `classId` từ context chọn con, hiển thị ô nhập `classId` tạm để test trực tiếp với DB seed.
- * - Đổi lớp tự xóa dữ liệu lớp cũ, đóng chi tiết cũ và dùng `AbortController` để ngăn response đến muộn ghi đè.
- * - Mở/đóng `content` hoàn toàn local từ dòng đã tải, không gọi API phụ hay đánh dấu đã đọc.
- * - Xử lý lỗi theo `error.code`: `400`, `401` (`clearSession()`), `403`, `404`, `500`/`502`/mạng (có nút Thử lại).
- *
- * @param {ParentAnnouncementsPageProps} props Thuộc tính truyền từ layout hoặc router.
- * @returns {import('react').JSX.Element} Giao diện khung HTML thô của trang thông báo lớp cho phụ huynh.
+ * @param {ClassAnnouncementItem[]} list Danh sách thông báo thô từ API.
+ * @returns {ClassAnnouncementItem[]} Mảng thông báo đã sắp xếp mới nhất trước.
  */
-export default function ParentAnnouncementsPage({
-  classId: externalClassId = null,
-  classLabel = null,
-}) {
+function sortAnnouncementsNewestFirst(list) {
+  return [...list].sort((a, b) => {
+    const timeA = a?.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const timeB = b?.createdAt ? new Date(b.createdAt).getTime() : 0;
+    if (Number.isNaN(timeA) || Number.isNaN(timeB)) {
+      return 0;
+    }
+    return timeB - timeA;
+  });
+}
+
+/**
+ * Container quản lý state và luồng dữ liệu cho màn hình `P-07 · Thông báo lớp` (`/parent/announcements`).
+ *
+ * Nhiệm vụ:
+ * - Tải danh sách học sinh liên kết của phụ huynh từ `GET /students`.
+ * - Đồng bộ `studentId` đang chọn với query string `?studentId=...` và kiểm tra quyền truy cập.
+ * - Gọi `listClassAnnouncements` (`GET /classes/:id/announcements`) theo `class.id` của con đang chọn kèm `AbortController`.
+ * - Phân loại lỗi `401` (`clearSession()`), `403`, `404`, `500`/lỗi mạng.
+ *
+ * @param {{ initialStudents?: LinkedStudentItem[] }} [props] Props tùy chọn khi truyền sẵn danh sách con liên kết.
+ * @returns {import('react').JSX.Element} Component giao diện thuần đã gắn đầy đủ state và handler.
+ */
+export default function ParentAnnouncementsPage({ initialStudents } = {}) {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, logout, clearSession } = useAuth();
 
-  const hasExternalClassId = externalClassId !== null && externalClassId !== undefined;
-  const externalIdCheck = normalizePositiveIntegerId(externalClassId);
+  const presetStudents = useMemo(() => {
+    const source = Array.isArray(initialStudents)
+      ? initialStudents
+      : Array.isArray(user?.students)
+        ? user.students
+        : null;
+    return source ? source.map(normalizeLinkedStudent).filter((s) => s.id !== '') : null;
+  }, [initialStudents, user]);
 
-  /** Giá trị đang nhập ở ô `classId` tạm thời (chỉ dùng khi chưa có context chọn con). */
-  const [draftClassId, setDraftClassId] = useState('');
-
-  /** `classId` đã chốt từ form tạm thời để gọi API. */
-  const [manualClassId, setManualClassId] = useState('');
-
-  /** Trạng thái lỗi của ô nhập `classId` tạm thời (chỉ dùng khi chưa có context chọn con).*/
-  const [inputError, setInputError] = useState(null);
-
-  /** Bộ đếm ép tải lại khi người dùng bấm Thử lại hoặc chọn lại cùng `classId`. */
-  const [reloadTick, setReloadTick] = useState(0);
+  /** @type {[LinkedStudentItem[], import('react').Dispatch<import('react').SetStateAction<LinkedStudentItem[]>>]} */
+  const [students, setStudents] = useState(() => presetStudents || []);
+  const [isLoadingStudents, setIsLoadingStudents] = useState(() => presetStudents === null);
 
   /** @type {[ClassAnnouncementItem[], import('react').Dispatch<import('react').SetStateAction<ClassAnnouncementItem[]>>]} */
   const [items, setItems] = useState([]);
-
-  /** @type {[ClassAnnouncementItem | null, import('react').Dispatch<import('react').SetStateAction<ClassAnnouncementItem | null>>]} */
-  const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
-
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingAnnouncements, setIsLoadingAnnouncements] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  /** @type {[AnnouncementPageError | null, import('react').Dispatch<import('react').SetStateAction<AnnouncementPageError | null>>]} */
+  /** @type {[ParentAnnouncementError | null, import('react').Dispatch<import('react').SetStateAction<ParentAnnouncementError | null>>]} */
   const [error, setError] = useState(null);
 
-  const activeClassId = hasExternalClassId
-  ? externalIdCheck.isValid
-    ? externalIdCheck.value
-    : ''
-  : manualClassId;
+  /** Bộ đếm ép tải lại dữ liệu khi bấm nút Thử lại / Tải lại. */
+  const [reloadTick, setReloadTick] = useState(0);
 
+  const requestedStudentIdParam = searchParams.get('studentId') || '';
+
+  // 1. Tải danh sách học sinh liên kết từ GET /students
   useEffect(() => {
-    // Đổi lớp hoặc chưa chọn lớp phải xóa sạch ngữ cảnh lớp cũ ngay lập tức.
-    setItems([]);
-    setSelectedAnnouncement(null);
-    setError(null);
-
-    // Trường hợp prop classId từ ngoài truyền vào không rỗng nhưng sai định dạng.
-    if (hasExternalClassId && !externalIdCheck.isEmpty && !externalIdCheck.isValid) {
-        setIsLoading(false);
-        setError({
-        kind: 'validation',
-        message: 'ID lớp (classId) phải là số nguyên dương.',
-        });
-        return undefined;
-    }
-
-    if (activeClassId === '') {
-      setIsLoading(false);
+    if (presetStudents !== null) {
+      setStudents(presetStudents);
+      setIsLoadingStudents(false);
       return undefined;
     }
 
     const controller = new AbortController();
 
-    async function fetchAnnouncements() {
-      setIsLoading(true);
+    async function fetchLinkedStudents() {
+      setIsLoadingStudents(true);
+      setError(null);
 
       try {
-        const data = await listClassAnnouncements(activeClassId, {
+        const data = await api.get('/students', {
           signal: controller.signal,
         });
 
@@ -120,8 +149,12 @@ export default function ParentAnnouncementsPage({
           return;
         }
 
-        const nextItems = Array.isArray(data?.items) ? data.items : [];
-        setItems(nextItems);
+        const rawList = Array.isArray(data?.items)
+          ? data.items
+          : Array.isArray(data)
+            ? data
+            : [];
+        setStudents(rawList.map(normalizeLinkedStudent).filter((s) => s.id !== ''));
       } catch (err) {
         if (controller.signal.aborted || err?.name === 'AbortError') {
           return;
@@ -129,9 +162,6 @@ export default function ParentAnnouncementsPage({
 
         const code = err?.code;
         const status = err?.status;
-
-        setItems([]);
-        setSelectedAnnouncement(null);
 
         if (code === 'UNAUTHENTICATED' || status === 401) {
           clearSession();
@@ -141,7 +171,7 @@ export default function ParentAnnouncementsPage({
         if (code === 'FORBIDDEN' || status === 403) {
           setError({
             kind: 'forbidden',
-            message: err?.message || 'Bạn không có quyền xem thông báo của lớp này.',
+            message: err?.message || 'Bạn không có quyền truy cập danh sách học sinh liên kết.',
           });
           return;
         }
@@ -149,17 +179,7 @@ export default function ParentAnnouncementsPage({
         if (code === 'NOT_FOUND' || status === 404) {
           setError({
             kind: 'not_found',
-            message:
-              err?.message ||
-              'Không tìm thấy lớp hoặc tài khoản không có học sinh liên kết trong lớp này.',
-          });
-          return;
-        }
-
-        if (code === 'VALIDATION_ERROR' || status === 400) {
-          setError({
-            kind: 'validation',
-            message: err?.message || 'ID lớp không hợp lệ.',
+            message: err?.message || 'Không tìm thấy hồ sơ học sinh liên kết.',
           });
           return;
         }
@@ -169,11 +189,132 @@ export default function ParentAnnouncementsPage({
           message:
             status === 502 || status === 503 || status === 504
               ? 'Không kết nối được tới máy chủ backend. Vui lòng thử lại.'
+              : err?.message || 'Không tải được thông tin học sinh liên kết. Vui lòng thử lại.',
+        });
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingStudents(false);
+        }
+      }
+    }
+
+    fetchLinkedStudents();
+
+    return () => {
+      controller.abort();
+    };
+  }, [presetStudents, reloadTick, clearSession]);
+
+  // 2. Xác định học sinh đang chọn & kiểm tra studentId trên URL có thuộc danh sách con liên kết không
+  const selectionResolution = useMemo(() => {
+    if (isLoadingStudents || students.length === 0) {
+      return { student: null, unauthorizedStudent: false };
+    }
+
+    if (requestedStudentIdParam.trim() === '') {
+      return { student: students[0], unauthorizedStudent: false };
+    }
+
+    const idCheck = normalizePositiveIntegerId(requestedStudentIdParam);
+    const normalizedId = idCheck.isValid ? idCheck.value : requestedStudentIdParam.trim();
+    const matched = students.find((s) => s.id === normalizedId);
+
+    if (!matched) {
+      return { student: null, unauthorizedStudent: true };
+    }
+
+    return { student: matched, unauthorizedStudent: false };
+  }, [isLoadingStudents, students, requestedStudentIdParam]);
+
+  const selectedStudent = selectionResolution.student;
+  const isUnauthorizedStudent = selectionResolution.unauthorizedStudent;
+
+  // 3. Tải danh sách thông báo theo class.id của học sinh đang chọn (GET /classes/:id/announcements)
+  useEffect(() => {
+    if (isLoadingStudents) {
+      return undefined;
+    }
+
+    if (isUnauthorizedStudent) {
+      setItems([]);
+      setIsLoadingAnnouncements(false);
+      setError({
+        kind: 'forbidden',
+        message: 'Học sinh được yêu cầu không thuộc danh sách liên kết của tài khoản phụ huynh này.',
+      });
+      return undefined;
+    }
+
+    if (!selectedStudent || !selectedStudent.classId) {
+      setItems([]);
+      setIsLoadingAnnouncements(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+
+    async function fetchAnnouncements() {
+      setIsLoadingAnnouncements(true);
+      setError(null);
+
+      try {
+        const data = await listClassAnnouncements(selectedStudent.classId, {
+          signal: controller.signal,
+        });
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        const rawItems = Array.isArray(data?.items)
+          ? data.items
+          : Array.isArray(data)
+            ? data
+            : [];
+        setItems(sortAnnouncementsNewestFirst(rawItems));
+      } catch (err) {
+        if (controller.signal.aborted || err?.name === 'AbortError') {
+          return;
+        }
+
+        const code = err?.code;
+        const status = err?.status;
+
+        if (code === 'UNAUTHENTICATED' || status === 401) {
+          setItems([]);
+          clearSession();
+          return;
+        }
+
+        if (code === 'FORBIDDEN' || status === 403) {
+          setItems([]);
+          setError({
+            kind: 'forbidden',
+            message: err?.message || 'Bạn không có quyền xem thông báo của lớp học này.',
+          });
+          return;
+        }
+
+        if (code === 'NOT_FOUND' || status === 404) {
+          setItems([]);
+          setError({
+            kind: 'not_found',
+            message: err?.message || 'Không tìm thấy lớp học hoặc danh sách thông báo.',
+          });
+          return;
+        }
+
+        setItems([]);
+        setError({
+          kind: 'server',
+          message:
+            status === 502 || status === 503 || status === 504
+              ? 'Không kết nối được tới máy chủ backend. Vui lòng thử lại.'
               : err?.message || 'Không tải được thông báo lớp. Vui lòng thử lại.',
         });
       } finally {
         if (!controller.signal.aborted) {
-          setIsLoading(false);
+          setIsLoadingAnnouncements(false);
         }
       }
     }
@@ -183,72 +324,52 @@ export default function ParentAnnouncementsPage({
     return () => {
       controller.abort();
     };
-  }, [activeClassId, reloadTick, hasExternalClassId, externalIdCheck.isEmpty, externalIdCheck.isValid, clearSession]);
+  }, [
+    isLoadingStudents,
+    isUnauthorizedStudent,
+    selectedStudent,
+    reloadTick,
+    clearSession,
+  ]);
 
   /**
-   * Xử lý submit form nhập `classId` tạm thời để tải thông báo lớp.
+   * Xử lý khi phụ huynh chọn học sinh khác từ dropdown `Học sinh đang xem`.
    *
-   * @param {import('react').SyntheticEvent<HTMLFormElement>} event Sự kiện submit form.
+   * @param {string} nextStudentId ID học sinh vừa chọn.
    * @returns {void}
    */
-  function handleSelectClassSubmit(event) {
-    event.preventDefault();
-
-    const parsed = normalizePositiveIntegerId(draftClassId);
-    if (parsed.isEmpty) {
-        setInputError('Vui lòng nhập ID lớp (ví dụ: 2) để xem thông báo.');
-        return;
+  function handleSelectStudent(nextStudentId) {
+    if (!nextStudentId) {
+      return;
     }
 
-    if (!parsed.isValid) {
-        setInputError('ID lớp (classId) phải là số nguyên dương hợp lệ.');
-        return;
-    }
-
-    setInputError(null);
-    setDraftClassId(parsed.value);
-    setManualClassId(parsed.value);
-    setReloadTick((prev) => prev + 1);
-  }
-
-  /**
-   * Xóa lựa chọn lớp tạm thời và dọn sạch danh sách thông báo đang hiển thị.
-   *
-   * @returns {void}
-   */
-  function handleClearClassSelection() {
-    setDraftClassId('');
-    setManualClassId('');
-    setInputError(null);
-    setItems([]);
-    setSelectedAnnouncement(null);
     setError(null);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('studentId', nextStudentId);
+    setSearchParams(nextParams, { replace: true });
   }
 
   /**
-   * Gọi lại `GET /api/classes/:id/announcements` cho lớp hiện đang chọn.
+   * Tải lại dữ liệu học sinh và danh sách thông báo hiện tại.
    *
    * @returns {void}
    */
   function handleRetry() {
-    if (activeClassId === '') {
-      return;
-    }
+    setError(null);
     setReloadTick((prev) => prev + 1);
   }
 
   /**
-   * Bật hoặc tắt phần chi tiết nội dung thông báo hoàn toàn local.
+   * Điều hướng về trang chính của phân hệ Phụ huynh (`P-01`).
    *
-   * @param {ClassAnnouncementItem} item Bản ghi thông báo người dùng vừa bấm.
    * @returns {void}
    */
-  function handleToggleDetail(item) {
-    setSelectedAnnouncement((prev) => (prev?.id === item.id ? null : item));
+  function handleGoHome() {
+    navigate('/parent/students');
   }
 
   /**
-   * Đăng xuất khỏi phiên hiện tại.
+   * Đăng xuất khỏi phiên làm việc hiện tại.
    *
    * @returns {Promise<void>}
    */
@@ -270,157 +391,30 @@ export default function ParentAnnouncementsPage({
     }
   }
 
+  /**
+   * Đăng xuất tài khoản hiện tại và chuyển về trang đăng nhập để đổi tài khoản.
+   *
+   * @returns {Promise<void>}
+   */
+  async function handleSwitchAccount() {
+    await handleLogout();
+    navigate('/login', { replace: true });
+  }
+
   return (
-    <main>
-      {/* Thanh điều hướng tạm (sẽ tách sang ParentLayout khi nhóm chốt giao diện) */}
-      <header>
-        <nav aria-label="Điều hướng phụ huynh tạm thời">
-          <Link to="/parent/students">Trang chủ Phụ huynh (placeholder)</Link>
-          {' | '}
-          <strong>Thông báo lớp (P-07)</strong>
-          {' | '}
-          <span>
-            {user?.fullName || 'Phụ huynh'} ({user?.role})
-          </span>{' '}
-          <button type="button" onClick={handleLogout} disabled={isLoggingOut}>
-            {isLoggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}
-          </button>
-        </nav>
-        <hr />
-      </header>
-
-      <h1>P-07 · Thông báo lớp</h1>
-
-      {/* Bộ chọn classId tạm cho đến khi tích hợp danh sách con từ GET /api/students */}
-      {!hasExternalClassId ? (
-        <section aria-label="Chọn lớp tạm thời để kiểm thử">
-          <h2>Chọn lớp (tạm thời)</h2>
-          <p>
-            Chưa có API danh sách học sinh liên kết từ đồng đội — nhập trực tiếp{' '}
-            <code>classId</code> để test (ví dụ <code>2</code> theo DB seed).
-          </p>
-
-          <form onSubmit={handleSelectClassSubmit} noValidate>
-            {inputError && (
-            <p role="alert">
-                <strong>Lỗi nhập liệu:</strong> {inputError}
-            </p>
-            )}
-            <label htmlFor="parent-announcements-classId">ID lớp (classId): </label>
-            <input
-              id="parent-announcements-classId"
-              name="classId"
-              type="text"
-              inputMode="numeric"
-              value={draftClassId}
-              onChange={(event) => setDraftClassId(event.target.value)}
-              placeholder="Ví dụ: 2"
-            />{' '}
-            <button type="submit" disabled={isLoading}>
-              Tải thông báo
-            </button>{' '}
-            <button
-              type="button"
-              onClick={handleClearClassSelection}
-              disabled={isLoading && activeClassId === ''}
-            >
-              Xóa chọn
-            </button>
-          </form>
-        </section>
-      ) : (
-        <section aria-label="Thông tin lớp đang xem">
-          <p>
-            <strong>Lớp đang xem:</strong> {classLabel || `ID ${activeClassId}`}
-          </p>
-        </section>
-      )}
-
-      <hr />
-
-      {/* Vùng danh sách thông báo */}
-      <section aria-label="Danh sách thông báo lớp">
-        <h2>
-          Danh sách thông báo
-          {activeClassId ? ` — Lớp #${activeClassId}` : ''}
-          {!isLoading && !error && activeClassId ? ` (${items.length})` : ''}
-        </h2>
-
-        {activeClassId === '' && !error && (
-          <p>Chưa chọn lớp. Vui lòng nhập ID lớp để xem thông báo.</p>
-        )}
-
-        {isLoading && <p role="status">Đang tải thông báo...</p>}
-
-        {!isLoading && error && (
-          <div role="alert">
-            <p>{error.message}</p>
-            {error.kind === 'server' && activeClassId !== '' && (
-              <button type="button" onClick={handleRetry}>
-                Thử lại
-              </button>
-            )}
-          </div>
-        )}
-
-        {!isLoading && !error && activeClassId !== '' && items.length === 0 && (
-          <p>Lớp chưa có thông báo</p>
-        )}
-
-        {!isLoading && !error && items.length > 0 && (
-          <table border="1" cellPadding="6" cellSpacing="0">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Tiêu đề</th>
-                <th>Thời điểm đăng (giờ VN)</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const isSelected = selectedAnnouncement?.id === item.id;
-                return (
-                  <tr key={item.id}>
-                    <td>{item.id}</td>
-                    <td>{item.title}</td>
-                    <td title={item.createdAt || ''}>
-                      {formatUtcToVietnamDateTime(item.createdAt)}
-                    </td>
-                    <td>
-                      <button type="button" onClick={() => handleToggleDetail(item)}>
-                        {isSelected ? 'Đóng nội dung' : 'Xem nội dung'}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      {/* Khung chi tiết nội dung thông báo (chỉ đọc, mở hoàn toàn local) */}
-      {selectedAnnouncement && (
-        <>
-          <hr />
-          <section aria-label="Chi tiết thông báo">
-            <h2>{selectedAnnouncement.title}</h2>
-            <p>
-              <strong>Mã thông báo:</strong> #{selectedAnnouncement.id} |{' '}
-              <strong>Thời điểm đăng (giờ VN):</strong>{' '}
-              {formatUtcToVietnamDateTime(selectedAnnouncement.createdAt)}{' '}
-              {selectedAnnouncement.createdAt ? `(UTC: ${selectedAnnouncement.createdAt})` : ''}
-            </p>
-            <p>
-              <button type="button" onClick={() => setSelectedAnnouncement(null)}>
-                Đóng nội dung
-              </button>
-            </p>
-            <div style={{ whiteSpace: 'pre-wrap' }}>{selectedAnnouncement.content}</div>
-          </section>
-        </>
-      )}
-    </main>
+    <ParentAnnouncementsView
+      user={user}
+      students={students}
+      selectedStudent={selectedStudent}
+      items={items}
+      isLoading={isLoadingStudents || isLoadingAnnouncements}
+      isLoggingOut={isLoggingOut}
+      error={error}
+      onSelectStudent={handleSelectStudent}
+      onRetry={handleRetry}
+      onGoHome={handleGoHome}
+      onLogout={handleLogout}
+      onSwitchAccount={handleSwitchAccount}
+    />
   );
 }

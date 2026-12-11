@@ -47,3 +47,35 @@ export function formatUtcToVietnamDateTime(isoTimestamp) {
 
   return `${partMap.day}/${partMap.month}/${partMap.year} ${partMap.hour}:${partMap.minute}:${partMap.second}`;
 }
+
+/**
+ * Bộ định dạng ngày hiện tại theo múi giờ Việt Nam (`Thứ ..., DD/MM/YYYY`).
+ *
+ * @type {Intl.DateTimeFormat}
+ */
+const VIETNAM_CURRENT_DATE_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: VIETNAM_TIME_ZONE,
+  weekday: 'long',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * Lấy chuỗi ngày hiện tại theo múi giờ Việt Nam để hiển thị trên giao diện.
+ *
+ * @param {boolean} [includeWeekday=true] Có kèm thứ trong tuần hay không (ví dụ: `Thứ Sáu, 11/12/2026`).
+ * @returns {string} Chuỗi ngày hiện tại (`Thứ Sáu, 11/12/2026` hoặc `11/12/2026`).
+ */
+export function formatCurrentVietnamDate(includeWeekday = true) {
+  const parts = VIETNAM_CURRENT_DATE_FORMATTER.formatToParts(new Date());
+  const partMap = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const dateOnly = `${partMap.day}/${partMap.month}/${partMap.year}`;
+
+  if (!includeWeekday || !partMap.weekday) {
+    return dateOnly;
+  }
+
+  const weekday = partMap.weekday.charAt(0).toUpperCase() + partMap.weekday.slice(1);
+  return `${weekday}, ${dateOnly}`;
+}

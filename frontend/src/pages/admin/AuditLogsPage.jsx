@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
 import {
-  AUDIT_ACTION_OPTIONS,
   AUDIT_ACTION_VALUES,
-  AUDIT_ENTITY_TYPE_OPTIONS,
   AUDIT_ENTITY_TYPE_VALUES,
 } from '../../constants/audit';
 import { listAuditLogs } from '../../services/auditService';
-import { formatUtcToVietnamDateTime } from '../../utils/dateTime';
 import { normalizePositiveIntegerId } from '../../utils/id';
+import AuditLogsView from './AuditLogsView';
 
 /**
  * Bản ghi nhật ký kiểm toán trả về từ `GET /api/admin/audit-logs`.
@@ -40,7 +38,7 @@ import { normalizePositiveIntegerId } from '../../utils/id';
  * Trạng thái lỗi chuẩn hóa cho vùng hiển thị của trang A-07.
  *
  * @typedef {object} AuditPageError
- * @property {'validation' | 'forbidden' | 'not_found' | 'server'} kind Phân loại lỗi để quyết định nút hành động.
+ * @property {'validation' | 'forbidden' | 'not_found' | 'server'} kind Phân loại lỗi để quyết định màn hình trạng thái.
  * @property {string} message Thông báo lỗi hiển thị cho người dùng.
  * @property {Array<{ field: string, message: string }>} fields Danh sách lỗi chi tiết từng trường nếu backend trả về.
  */
@@ -57,34 +55,6 @@ const EMPTY_FILTERS = Object.freeze({
   entityType: '',
   entityId: '',
 });
-
-/**
- * Định dạng `oldValue` hoặc `newValue` để hiển thị chỉ đọc trong khung chi tiết.
- * Hỗ trợ cả trường hợp backend trả JSON object đã parse, chuỗi JSON thô hoặc `null`.
- *
- * @param {unknown} value Giá trị `oldValue` hoặc `newValue` từ bản ghi nhật ký.
- * @returns {string} Chuỗi JSON đã thụt dòng hoặc `Không có (null)`.
- */
-function formatAuditPayload(value) {
-  if (value === null || value === undefined || value === '') {
-    return 'Không có (null)';
-  }
-
-  if (typeof value === 'string') {
-    try {
-      const parsed = JSON.parse(value);
-      return JSON.stringify(parsed, null, 2);
-    } catch {
-      return value;
-    }
-  }
-
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return String(value);
-  }
-}
 
 /**
  * Chuẩn hóa và kiểm tra hợp lệ bộ lọc phía client trước khi gọi API.
@@ -132,18 +102,17 @@ function normalizeAndValidateFilters(rawFilters) {
 }
 
 /**
- * Màn hình `A-07 · Audit log` (`/admin/audit-logs`) dành riêng cho vai trò `ADMIN`.
+ * Container quản lý state và luồng dữ liệu cho màn hình `A-07 · Audit log` (`/admin/audit-logs`).
  *
- * Tính năng:
- * - Lọc theo 4 trường: `studentId`, `action`, `entityType`, `entityId` (tự bỏ trường rỗng).
- * - Hiển thị bảng nhật ký chỉ đọc, chuyển `createdAt` từ ISO 8601 UTC sang giờ Việt Nam.
- * - Xem chi tiết `oldValue` và `newValue` hoàn toàn local từ dòng đã tải.
- * - Dùng `AbortController` để hủy request cũ khi đổi bộ lọc, tải lại hoặc rời trang.
- * - Xử lý lỗi theo `error.code`: `400`, `401` (gọi `clearSession()`), `403`, `404`, `500`/lỗi mạng (có nút Thử lại).
+ * Nhiệm vụ:
+ * - Giữ toàn bộ state bộ lọc (`draftFilters`, `appliedFilters`), danh sách `items`, bản ghi đang xem `selectedLog`, trạng thái tải và lỗi.
+ * - Gọi `listAuditLogs` kèm `AbortController` để hủy request cũ khi đổi bộ lọc hoặc rời trang.
+ * - Phân loại mã lỗi `400`, `401` (`clearSession()`), `403`, `404`, `500`/lỗi mạng để điều phối sang các màn hình trạng thái trong `components/status`.
  *
- * @returns {import('react').JSX.Element} Giao diện khung HTML thô của trang nhật ký kiểm toán.
+ * @returns {import('react').JSX.Element} Component giao diện thuần đã gắn đầy đủ state và handler.
  */
 export default function AuditLogsPage() {
+  const navigate = useNavigate();
   const { user, logout, clearSession } = useAuth();
 
   /** @type {[AuditLogFilters, import('react').Dispatch<import('react').SetStateAction<AuditLogFilters>>]} */
@@ -217,7 +186,7 @@ export default function AuditLogsPage() {
           setSelectedLog(null);
           setError({
             kind: 'not_found',
-            message: err?.message || 'Không tìm thấy tài nguyên nhật ký.',
+            message: err?.message || 'Không tìm thấy tài nguyên nhật ký kiểm toán.',
             fields: [],
           });
           return;
@@ -236,10 +205,10 @@ export default function AuditLogsPage() {
         setSelectedLog(null);
         setError({
           kind: 'server',
-          message: 
-          status === 502 || status === 503 || status === 504
-            ? 'Không kết nối được tới máy chủ backend. Vui lòng thử lại.'
-            : err?.message || 'Không tải được nhật ký kiểm toán. Vui lòng thử lại.',
+          message:
+            status === 502 || status === 503 || status === 504
+              ? 'Không kết nối được tới máy chủ backend. Vui lòng thử lại.'
+              : err?.message || 'Không tải được nhật ký kiểm toán. Vui lòng thử lại.',
           fields: [],
         });
       } finally {
@@ -318,6 +287,15 @@ export default function AuditLogsPage() {
   }
 
   /**
+   * Điều hướng về trang chính mặc định theo vai trò hiện tại.
+   *
+   * @returns {void}
+   */
+  function handleGoHome() {
+    navigate('/');
+  }
+
+  /**
    * Đăng xuất khỏi phiên làm việc hiện tại.
    *
    * @returns {Promise<void>}
@@ -341,253 +319,34 @@ export default function AuditLogsPage() {
     }
   }
 
-  const hasActiveFilter = Object.values(appliedFilters).some((value) => value !== '');
+  /**
+   * Đăng xuất tài khoản hiện tại và chuyển về trang đăng nhập để đổi tài khoản.
+   *
+   * @returns {Promise<void>}
+   */
+  async function handleSwitchAccount() {
+    await handleLogout();
+    navigate('/login', { replace: true });
+  }
 
   return (
-    <main>
-      {/* Thanh điều hướng tạm (sẽ tách sang AdminLayout khi nhóm chốt giao diện) */}
-      <header>
-        <nav aria-label="Điều hướng quản trị tạm thời">
-          <Link to="/admin/users">Trang chủ Admin (placeholder)</Link>
-          {' | '}
-          <strong>Nhật ký kiểm toán (A-07)</strong>
-          {' | '}
-          <span>
-            {user?.fullName || 'Quản trị viên'} ({user?.role})
-          </span>
-          {' '}
-          <button type="button" onClick={handleLogout} disabled={isLoggingOut}>
-            {isLoggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}
-          </button>
-        </nav>
-        <hr />
-      </header>
-
-      <h1>A-07 · Nhật ký kiểm toán (Audit log)</h1>
-
-      {/* Bộ lọc 4 trường theo đặc tả A-07 */}
-      <section aria-label="Bộ lọc nhật ký">
-        <h2>Bộ lọc</h2>
-        <form onSubmit={handleApplyFilters} noValidate>
-          <div>
-            <label htmlFor="audit-filter-studentId">ID học sinh (studentId): </label>
-            <input
-              id="audit-filter-studentId"
-              name="studentId"
-              type="text"
-              inputMode="numeric"
-              value={draftFilters.studentId}
-              onChange={handleFilterChange}
-              placeholder="Ví dụ: 1"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="audit-filter-action">Hành động (action): </label>
-            <select
-              id="audit-filter-action"
-              name="action"
-              value={draftFilters.action}
-              onChange={handleFilterChange}
-            >
-              <option value="">-- Tất cả --</option>
-              {AUDIT_ACTION_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="audit-filter-entityType">Bảng đối tượng (entityType): </label>
-            <select
-              id="audit-filter-entityType"
-              name="entityType"
-              value={draftFilters.entityType}
-              onChange={handleFilterChange}
-            >
-              <option value="">-- Tất cả --</option>
-              {AUDIT_ENTITY_TYPE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="audit-filter-entityId">ID đối tượng (entityId): </label>
-            <input
-              id="audit-filter-entityId"
-              name="entityId"
-              type="text"
-              value={draftFilters.entityId}
-              onChange={handleFilterChange}
-              placeholder="Nhập TEXT, ví dụ: 12 hoặc 2:5"
-            />
-          </div>
-
-          <div>
-            <button type="submit" disabled={isLoading}>
-              Áp dụng lọc
-            </button>{' '}
-            <button type="button" onClick={handleResetFilters} disabled={isLoading}>
-              Xóa lọc
-            </button>
-          </div>
-        </form>
-
-        {/* Lỗi validation (400 hoặc kiểm tra bộ lọc phía client) */}
-        {error?.kind === 'validation' && (
-          <div role="alert">
-            <p>
-              <strong>Lỗi bộ lọc:</strong> {error.message}
-            </p>
-            {error.fields.length > 0 && (
-              <ul>
-                {error.fields.map((fieldError, index) => (
-                  <li key={`${fieldError.field}-${index}`}>
-                    <code>{fieldError.field}</code>: {fieldError.message}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </section>
-
-      <hr />
-
-      {/* Vùng kết quả bảng nhật ký */}
-      <section aria-label="Danh sách nhật ký">
-        <h2>
-          Danh sách nhật ký {!isLoading && !error ? `(${items.length})` : ''}
-        </h2>
-
-        {hasActiveFilter && (
-          <p>
-            Đang áp dụng lọc:{' '}
-            <code>
-              {Object.entries(appliedFilters)
-                .filter(([, value]) => value !== '')
-                .map(([key, value]) => `${key}=${value}`)
-                .join(', ')}
-            </code>
-          </p>
-        )}
-
-        {isLoading && <p role="status">Đang tải nhật ký...</p>}
-
-        {!isLoading && error && error.kind !== 'validation' && (
-          <div role="alert">
-            <p>{error.message}</p>
-            {error.kind === 'server' && (
-              <button type="button" onClick={handleRetry}>
-                Thử lại
-              </button>
-            )}
-          </div>
-        )}
-
-        {!isLoading && (!error || error.kind === 'validation') && items.length === 0 && (
-          <p>Không có nhật ký phù hợp</p>
-        )}
-
-        {!isLoading && items.length > 0 && (
-          <table border="1" cellPadding="6" cellSpacing="0">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Actor ID</th>
-                <th>Hành động</th>
-                <th>Đối tượng (entityType)</th>
-                <th>ID đối tượng (entityId)</th>
-                <th>Thời điểm (giờ VN)</th>
-                <th>Chi tiết</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const isSelected = selectedLog?.id === item.id;
-                return (
-                  <tr key={item.id}>
-                    <td>{item.id}</td>
-                    <td>{item.actorId}</td>
-                    <td>{item.action}</td>
-                    <td>{item.entityType}</td>
-                    <td>{item.entityId}</td>
-                    <td title={item.createdAt || ''}>
-                      {formatUtcToVietnamDateTime(item.createdAt)}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedLog(isSelected ? null : item)}
-                      >
-                        {isSelected ? 'Đóng chi tiết' : 'Xem chi tiết'}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      {/* Khung chi tiết chỉ đọc lấy hoàn toàn từ dòng đã tải */}
-      {selectedLog && (
-        <>
-          <hr />
-          <section aria-label="Chi tiết bản ghi nhật ký">
-            <h2>Chi tiết nhật ký #{selectedLog.id}</h2>
-            <p>
-              <button type="button" onClick={() => setSelectedLog(null)}>
-                Đóng chi tiết
-              </button>
-            </p>
-
-            <ul>
-              <li>
-                <strong>ID:</strong> {selectedLog.id}
-              </li>
-              <li>
-                <strong>Actor ID:</strong> {selectedLog.actorId}
-              </li>
-              {selectedLog.studentId !== undefined && (
-                <li>
-                  <strong>Student ID:</strong> {selectedLog.studentId ?? '—'}
-                </li>
-              )}
-              <li>
-                <strong>Action:</strong> {selectedLog.action}
-              </li>
-              <li>
-                <strong>Entity Type:</strong> {selectedLog.entityType}
-              </li>
-              <li>
-                <strong>Entity ID:</strong> {selectedLog.entityId}
-              </li>
-              <li>
-                <strong>Thời điểm (giờ VN):</strong>{' '}
-                {formatUtcToVietnamDateTime(selectedLog.createdAt)}{' '}
-                {selectedLog.createdAt ? `(UTC: ${selectedLog.createdAt})` : ''}
-              </li>
-            </ul>
-
-            <div>
-              <h3>Giá trị cũ (oldValue)</h3>
-              <pre>{formatAuditPayload(selectedLog.oldValue)}</pre>
-            </div>
-
-            <div>
-              <h3>Giá trị mới (newValue)</h3>
-              <pre>{formatAuditPayload(selectedLog.newValue)}</pre>
-            </div>
-          </section>
-        </>
-      )}
-    </main>
+    <AuditLogsView
+      user={user}
+      draftFilters={draftFilters}
+      appliedFilters={appliedFilters}
+      items={items}
+      isLoading={isLoading}
+      isLoggingOut={isLoggingOut}
+      error={error}
+      selectedLog={selectedLog}
+      onFilterChange={handleFilterChange}
+      onApplyFilters={handleApplyFilters}
+      onResetFilters={handleResetFilters}
+      onRetry={handleRetry}
+      onGoHome={handleGoHome}
+      onLogout={handleLogout}
+      onSwitchAccount={handleSwitchAccount}
+      onSelectLog={setSelectedLog}
+    />
   );
 }

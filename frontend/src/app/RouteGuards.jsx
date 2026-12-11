@@ -29,7 +29,7 @@ function SessionCheckGate({ status, sessionError, onRetry }) {
  * @param {string[]} [props.allowedRoles] Danh sách vai trò được phép truy cập nhánh route này
  */
 export function RequireAuth({ allowedRoles }) {
-  const { status, user, sessionError, checkSession } = useAuth();
+  const { status, user, sessionError, sessionExpired, checkSession } = useAuth();
 
   if (status === 'checking' || status === 'error') {
     return (
@@ -42,7 +42,13 @@ export function RequireAuth({ allowedRoles }) {
   }
 
   if (status === 'unauthenticated' || !user) {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={sessionExpired ? { sessionExpired: true } : undefined}
+      />
+    );
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
