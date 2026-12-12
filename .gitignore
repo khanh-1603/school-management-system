@@ -40,7 +40,3 @@ backend/target/
 backend/data/
 *.db
 *.log
-
-#docs
-docs/ui/
-.agent/

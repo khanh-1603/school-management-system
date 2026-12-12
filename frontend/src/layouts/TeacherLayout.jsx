@@ -141,7 +141,7 @@ export default function TeacherLayout() {
             setClassesError(null);
 
             try {
-                const data = await api.get('/api/teacher/classes', { signal: controller.signal });
+                const data = await api.get('/teacher/classes', { signal: controller.signal });
                 if (controller.signal.aborted) {
                     return;
                 }
@@ -326,7 +326,13 @@ export default function TeacherLayout() {
             return (
                 <StatusStateCard
                     variant="warning"
-                    icon="search_off"
+                    icon={
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8" /> <path d="m21 21-4.3-4.3" />
+                            <path d="m9 9 4 4" /> <path d="m13 9-4 4" />
+                        </svg>
+                    }
                     badge="HTTP 404 · Not Found"
                     title="Không tìm thấy lớp được phân công"
                     description={classesError.message}

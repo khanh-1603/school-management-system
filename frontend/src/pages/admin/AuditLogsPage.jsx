@@ -1,137 +1,72 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
-import {
-  AUDIT_ACTION_VALUES,
-  AUDIT_ENTITY_TYPE_VALUES,
-} from '../../constants/audit';
 import { listAuditLogs } from '../../services/auditService';
-import { normalizePositiveIntegerId } from '../../utils/id';
-import AuditLogsView from './AuditLogsView';
+import AdminAuditLogsView from './AuditLogsView';
+
+/**
+ * Bộ lọc truy vấn nhật ký kiểm toán (`GET /api/admin/audit-logs`).
+ *
+ * @typedef {object} AuditLogFilters
+ * @property {string} action Mã hành động (ví dụ: `USER_CREATE`, `LOGIN_SUCCESS`).
+ * @property {string} entityType Loại đối tượng tác động (ví dụ: `USER`, `CLASS`, `STUDENT`).
+ * @property {string} from Ngày bắt đầu lọc (`YYYY-MM-DD`).
+ * @property {string} to Ngày kết thúc lọc (`YYYY-MM-DD`).
+ */
 
 /**
  * Bản ghi nhật ký kiểm toán trả về từ `GET /api/admin/audit-logs`.
  *
  * @typedef {object} AuditLogItem
- * @property {string} id Mã định danh bản ghi nhật ký.
- * @property {string} actorId ID người dùng thực hiện thao tác.
- * @property {string | null} [studentId] ID học sinh liên quan nếu bản ghi thuộc nghiệp vụ học sinh.
- * @property {'CREATE' | 'UPDATE' | 'DELETE'} action Hành động ghi nhận.
- * @property {string} entityType Tên bảng bị tác động.
- * @property {string} entityId ID bản ghi bị tác động (kiểu TEXT, không phải enum).
- * @property {unknown} oldValue Giá trị trước khi thay đổi (JSON object, chuỗi JSON hoặc `null`).
- * @property {unknown} newValue Giá trị sau khi thay đổi (JSON object, chuỗi JSON hoặc `null`).
- * @property {string} createdAt Thời điểm tạo dạng ISO 8601 UTC.
+ * @property {string | number} id ID bản ghi nhật ký.
+ * @property {string | number | null} [actorUserId] ID người thực hiện.
+ * @property {string} [actorName] Họ tên người thực hiện.
+ * @property {string} [actorUsername] Tên đăng nhập người thực hiện.
+ * @property {string} [actorRole] Vai trò người thực hiện (`ADMIN`, `TEACHER`, `PARENT`).
+ * @property {string} action Mã hành động.
+ * @property {string} entityType Loại đối tượng bị tác động.
+ * @property {string | null} [entityId] ID đối tượng (giữ nguyên chuỗi ký tự, kể cả số 0 đứng đầu).
+ * @property {Record<string, unknown> | string | null} [details] Dữ liệu chi tiết bổ sung.
+ * @property {Record<string, unknown> | string | null} [metadata] Trường metadata nếu backend trả theo tên này.
+ * @property {string} createdAt Thời điểm ghi nhận ISO 8601 UTC.
  */
 
 /**
- * Bộ lọc 4 trường hỗ trợ bởi `GET /api/admin/audit-logs`.
+ * Giá trị mặc định của bộ lọc nhật ký kiểm toán.
  *
- * @typedef {object} AuditLogFilters
- * @property {string} studentId Lọc theo ID học sinh (chuỗi số nguyên dương nếu nhập).
- * @property {string} action Lọc theo hành động (`CREATE`, `UPDATE`, `DELETE` hoặc rỗng).
- * @property {string} entityType Lọc theo tên bảng trong danh sách 11 bảng (hoặc rỗng).
- * @property {string} entityId Lọc theo ID đối tượng (TEXT tự nhập).
+ * @type {AuditLogFilters}
  */
-
-/**
- * Trạng thái lỗi chuẩn hóa cho vùng hiển thị của trang A-07.
- *
- * @typedef {object} AuditPageError
- * @property {'validation' | 'forbidden' | 'not_found' | 'server'} kind Phân loại lỗi để quyết định màn hình trạng thái.
- * @property {string} message Thông báo lỗi hiển thị cho người dùng.
- * @property {Array<{ field: string, message: string }>} fields Danh sách lỗi chi tiết từng trường nếu backend trả về.
- */
-
-/**
- * Giá trị mặc định (rỗng) của bộ lọc A-07.
- *
- * @readonly
- * @type {Readonly<AuditLogFilters>}
- */
-const EMPTY_FILTERS = Object.freeze({
-  studentId: '',
+const INITIAL_FILTERS = {
   action: '',
   entityType: '',
-  entityId: '',
-});
+  from: '',
+  to: '',
+};
 
 /**
- * Chuẩn hóa và kiểm tra hợp lệ bộ lọc phía client trước khi gọi API.
- * `studentId` cho phép để trống; nếu có nhập thì bỏ số `0` thừa ở đầu (`02` -> `2`).
- * `entityId` giữ nguyên kiểu `TEXT`, chỉ loại bỏ khoảng trắng hai đầu.
- * Backend vẫn là nguồn validate cuối cùng cho mọi tham số.
+ * Container điều phối state, bộ lọc và gọi API cho màn hình `A-07 · Nhật ký kiểm toán`.
  *
- * @param {AuditLogFilters} rawFilters Giá trị đang nhập trong form lọc.
- * @returns {{ filters: AuditLogFilters | null, errorMessage: string | null }} Kết quả đã chuẩn hóa hoặc thông báo lỗi.
+ * @returns {import('react').JSX.Element} Giao diện thuần `AdminAuditLogsView`.
  */
-function normalizeAndValidateFilters(rawFilters) {
-  const studentIdCheck = normalizePositiveIntegerId(rawFilters.studentId);
-  if (!studentIdCheck.isEmpty && !studentIdCheck.isValid) {
-    return {
-      filters: null,
-      errorMessage: 'ID học sinh (studentId) phải là số nguyên dương hợp lệ.',
-    };
-  }
-
-  const normalized = {
-    studentId: studentIdCheck.isEmpty ? '' : studentIdCheck.value,
-    action: rawFilters.action.trim(),
-    entityType: rawFilters.entityType.trim(),
-    entityId: rawFilters.entityId.trim(),
-  };
-
-  if (normalized.action !== '' && !AUDIT_ACTION_VALUES.includes(normalized.action)) {
-    return {
-      filters: null,
-      errorMessage: 'Hành động (action) không hợp lệ.',
-    };
-  }
-
-  if (normalized.entityType !== '' && !AUDIT_ENTITY_TYPE_VALUES.includes(normalized.entityType)) {
-    return {
-      filters: null,
-      errorMessage: 'Loại đối tượng (entityType) không hợp lệ.',
-    };
-  }
-
-  return {
-    filters: normalized,
-    errorMessage: null,
-  };
-}
-
-/**
- * Container quản lý state và luồng dữ liệu cho màn hình `A-07 · Audit log` (`/admin/audit-logs`).
- *
- * Nhiệm vụ:
- * - Giữ toàn bộ state bộ lọc (`draftFilters`, `appliedFilters`), danh sách `items`, bản ghi đang xem `selectedLog`, trạng thái tải và lỗi.
- * - Gọi `listAuditLogs` kèm `AbortController` để hủy request cũ khi đổi bộ lọc hoặc rời trang.
- * - Phân loại mã lỗi `400`, `401` (`clearSession()`), `403`, `404`, `500`/lỗi mạng để điều phối sang các màn hình trạng thái trong `components/status`.
- *
- * @returns {import('react').JSX.Element} Component giao diện thuần đã gắn đầy đủ state và handler.
- */
-export default function AuditLogsPage() {
+export default function AdminAuditLogsPage() {
   const navigate = useNavigate();
-  const { user, logout, clearSession } = useAuth();
+  const { clearSession } = useAuth();
+  const outletContext = useOutletContext() || {};
+
+  const { user = null, onSwitchAccount } = outletContext;
 
   /** @type {[AuditLogFilters, import('react').Dispatch<import('react').SetStateAction<AuditLogFilters>>]} */
-  const [draftFilters, setDraftFilters] = useState({ ...EMPTY_FILTERS });
-
+  const [draftFilters, setDraftFilters] = useState(INITIAL_FILTERS);
   /** @type {[AuditLogFilters, import('react').Dispatch<import('react').SetStateAction<AuditLogFilters>>]} */
-  const [appliedFilters, setAppliedFilters] = useState({ ...EMPTY_FILTERS });
-
-  /** Bộ đếm ép chạy lại effect khi bấm Thử lại hoặc Áp dụng lại cùng bộ lọc. */
-  const [reloadTick, setReloadTick] = useState(0);
+  const [appliedFilters, setAppliedFilters] = useState(INITIAL_FILTERS);
+  const [filterValidationError, setFilterValidationError] = useState('');
 
   /** @type {[AuditLogItem[], import('react').Dispatch<import('react').SetStateAction<AuditLogItem[]>>]} */
   const [items, setItems] = useState([]);
-
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  /** @type {[AuditPageError | null, import('react').Dispatch<import('react').SetStateAction<AuditPageError | null>>]} */
-  const [error, setError] = useState(null);
+  /** @type {[{ kind: 'forbidden' | 'network' } | null, import('react').Dispatch<import('react').SetStateAction<{ kind: 'forbidden' | 'network' } | null>>]} */
+  const [pageError, setPageError] = useState(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
   /** @type {[AuditLogItem | null, import('react').Dispatch<import('react').SetStateAction<AuditLogItem | null>>]} */
   const [selectedLog, setSelectedLog] = useState(null);
@@ -141,8 +76,7 @@ export default function AuditLogsPage() {
 
     async function fetchAuditLogs() {
       setIsLoading(true);
-      setError(null);
-      setSelectedLog(null);
+      setPageError(null);
 
       try {
         const data = await listAuditLogs(appliedFilters, {
@@ -153,8 +87,12 @@ export default function AuditLogsPage() {
           return;
         }
 
-        const nextItems = Array.isArray(data?.items) ? data.items : [];
-        setItems(nextItems);
+        const rawItems = Array.isArray(data?.items)
+          ? data.items
+          : Array.isArray(data)
+            ? data
+            : [];
+        setItems(rawItems);
       } catch (err) {
         if (controller.signal.aborted || err?.name === 'AbortError') {
           return;
@@ -164,53 +102,23 @@ export default function AuditLogsPage() {
         const status = err?.status;
 
         if (code === 'UNAUTHENTICATED' || status === 401) {
-          setItems([]);
-          setSelectedLog(null);
           clearSession();
           return;
         }
 
         if (code === 'FORBIDDEN' || status === 403) {
-          setItems([]);
-          setSelectedLog(null);
-          setError({
-            kind: 'forbidden',
-            message: err?.message || 'Bạn không có quyền xem nhật ký kiểm toán.',
-            fields: [],
-          });
-          return;
-        }
-
-        if (code === 'NOT_FOUND' || status === 404) {
-          setItems([]);
-          setSelectedLog(null);
-          setError({
-            kind: 'not_found',
-            message: err?.message || 'Không tìm thấy tài nguyên nhật ký kiểm toán.',
-            fields: [],
-          });
+          setPageError({ kind: 'forbidden' });
           return;
         }
 
         if (code === 'VALIDATION_ERROR' || status === 400) {
-          setError({
-            kind: 'validation',
-            message: err?.message || 'Tham số bộ lọc không hợp lệ.',
-            fields: Array.isArray(err?.fields) ? err.fields : [],
-          });
+          setFilterValidationError(
+            err?.message || 'Tham số lọc chưa hợp lệ. Vui lòng kiểm tra lại khoảng ngày hoặc bộ lọc.'
+          );
           return;
         }
 
-        setItems([]);
-        setSelectedLog(null);
-        setError({
-          kind: 'server',
-          message:
-            status === 502 || status === 503 || status === 504
-              ? 'Không kết nối được tới máy chủ backend. Vui lòng thử lại.'
-              : err?.message || 'Không tải được nhật ký kiểm toán. Vui lòng thử lại.',
-          fields: [],
-        });
+        setPageError({ kind: 'network' });
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -226,127 +134,100 @@ export default function AuditLogsPage() {
   }, [appliedFilters, reloadTick, clearSession]);
 
   /**
-   * Cập nhật một trường trong state nháp của bộ lọc.
+   * Cập nhật một trường trong bộ lọc nháp trên giao diện.
    *
-   * @param {import('react').ChangeEvent<HTMLInputElement | HTMLSelectElement>} event Sự kiện thay đổi input/select.
+   * @param {keyof AuditLogFilters} field Tên trường bộ lọc.
+   * @param {string} value Giá trị mới.
    * @returns {void}
    */
-  function handleFilterChange(event) {
-    const { name, value } = event.target;
+  const handleChangeDraftFilter = useCallback((field, value) => {
+    setFilterValidationError('');
     setDraftFilters((prev) => ({
       ...prev,
-      [name]: value,
+      [field]: value,
     }));
-  }
+  }, []);
 
   /**
-   * Xử lý submit form bộ lọc: validate nhẹ phía client rồi kích hoạt gọi API.
+   * Áp dụng bộ lọc nháp hiện tại và gọi lại API.
    *
-   * @param {import('react').SyntheticEvent<HTMLFormElement>} event Sự kiện submit form.
+   * @param {import('react').FormEvent<HTMLFormElement>} [event] Sự kiện submit form lọc.
    * @returns {void}
    */
-  function handleApplyFilters(event) {
-    event.preventDefault();
+  const handleApplyFilters = useCallback(
+    (event) => {
+      if (event) {
+        event.preventDefault();
+      }
 
-    const { filters, errorMessage } = normalizeAndValidateFilters(draftFilters);
-    if (errorMessage || !filters) {
-      setError({
-        kind: 'validation',
-        message: errorMessage || 'Tham số bộ lọc không hợp lệ.',
-        fields: [],
-      });
-      return;
-    }
+      if (draftFilters.from && draftFilters.to && draftFilters.from > draftFilters.to) {
+        setFilterValidationError('Ngày bắt đầu không được lớn hơn ngày kết thúc.');
+        return;
+      }
 
-    setError(null);
-    setDraftFilters(filters);
-    setAppliedFilters(filters);
+      setFilterValidationError('');
+      setAppliedFilters({ ...draftFilters });
+      setReloadTick((prev) => prev + 1);
+    },
+    [draftFilters]
+  );
+
+  /**
+   * Đặt lại toàn bộ bộ lọc về mặc định và tải lại danh sách đầy đủ.
+   *
+   * @returns {void}
+   */
+  const handleResetFilters = useCallback(() => {
+    setFilterValidationError('');
+    setDraftFilters(INITIAL_FILTERS);
+    setAppliedFilters(INITIAL_FILTERS);
     setReloadTick((prev) => prev + 1);
-  }
+  }, []);
 
   /**
-   * Xóa toàn bộ bộ lọc đang nhập và tải lại danh sách mặc định không có query.
+   * Tải lại danh sách nhật ký theo bộ lọc đang áp dụng.
    *
    * @returns {void}
    */
-  function handleResetFilters() {
-    setError(null);
-    setSelectedLog(null);
-    setDraftFilters({ ...EMPTY_FILTERS });
-    setAppliedFilters({ ...EMPTY_FILTERS });
+  const handleReload = useCallback(() => {
+    setPageError(null);
     setReloadTick((prev) => prev + 1);
-  }
+  }, []);
 
   /**
-   * Gọi lại yêu cầu `GET /api/admin/audit-logs` với bộ lọc đang áp dụng hiện tại.
+   * Quay về trang mặc định của phân hệ Quản trị viên (`A-02`).
    *
    * @returns {void}
    */
-  function handleRetry() {
-    setReloadTick((prev) => prev + 1);
-  }
+  const handleGoHome = useCallback(() => {
+    navigate('/admin/users', { replace: true });
+  }, [navigate]);
 
-  /**
-   * Điều hướng về trang chính mặc định theo vai trò hiện tại.
-   *
-   * @returns {void}
-   */
-  function handleGoHome() {
-    navigate('/');
-  }
-
-  /**
-   * Đăng xuất khỏi phiên làm việc hiện tại.
-   *
-   * @returns {Promise<void>}
-   */
-  async function handleLogout() {
-    if (isLoggingOut) {
-      return;
-    }
-
-    setIsLoggingOut(true);
-    try {
-      await logout();
-    } catch (err) {
-      setError({
-        kind: 'server',
-        message: err?.message || 'Chưa xác nhận được đăng xuất. Vui lòng thử lại.',
-        fields: [],
-      });
-    } finally {
-      setIsLoggingOut(false);
-    }
-  }
-
-  /**
-   * Đăng xuất tài khoản hiện tại và chuyển về trang đăng nhập để đổi tài khoản.
-   *
-   * @returns {Promise<void>}
-   */
-  async function handleSwitchAccount() {
-    await handleLogout();
-    navigate('/login', { replace: true });
-  }
+  const hasActiveFilters = Boolean(
+    appliedFilters.action ||
+    appliedFilters.entityType ||
+    appliedFilters.from ||
+    appliedFilters.to
+  );
 
   return (
-    <AuditLogsView
-      user={user}
+    <AdminAuditLogsView
+      userName={user?.fullName || 'Quản trị viên'}
       draftFilters={draftFilters}
-      appliedFilters={appliedFilters}
+      hasActiveFilters={hasActiveFilters}
+      filterValidationError={filterValidationError}
       items={items}
       isLoading={isLoading}
-      isLoggingOut={isLoggingOut}
-      error={error}
+      pageError={pageError}
       selectedLog={selectedLog}
-      onFilterChange={handleFilterChange}
+      onChangeDraftFilter={handleChangeDraftFilter}
       onApplyFilters={handleApplyFilters}
       onResetFilters={handleResetFilters}
-      onRetry={handleRetry}
+      onReload={handleReload}
       onGoHome={handleGoHome}
-      onLogout={handleLogout}
-      onSwitchAccount={handleSwitchAccount}
-      onSelectLog={setSelectedLog}
+      onSwitchAccount={onSwitchAccount}
+      onOpenDetail={setSelectedLog}
+      onCloseDetail={() => setSelectedLog(null)}
     />
   );
 }

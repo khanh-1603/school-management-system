@@ -3,11 +3,13 @@ import { ROLES, getHomePathByRole } from '../constants/roles';
 import { AuthProvider, useAuth } from './AuthContext';
 import { GuestOnly, RequireAuth } from './RouteGuards';
 import { LoginPage } from '../pages/LoginPage';
-import { NotFoundPage, RoleHomePlaceholder } from '../pages/StatusPages';
-import AuditLogsPage from '../pages/admin/AuditLogsPage';
+import { NotFoundPage } from '../pages/StatusPages';
 import ParentAnnouncementsPage from '../pages/parent/ParentAnnouncementsPage';
 import TeacherAnnouncementsPage from '../pages/teacher/TeacherAnnouncementsPage';
+import AdminAuditLogsPage from '../pages/admin/AuditLogsPage';
 import ParentLayout from '../layouts/ParentLayout';
+import TeacherLayout from '../layouts/TeacherLayout';
+import AdminLayout from '../layouts/AdminLayout';
 
 /**
  * Xử lý đường dẫn gốc `/`: tự động điều hướng về màn hình theo role hoặc `/login`.
