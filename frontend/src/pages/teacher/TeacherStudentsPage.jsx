@@ -3,7 +3,7 @@ import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom
 import { useAuth } from '../../app/AuthContext';
 import { getClassStudents, getTeacherClasses } from '../../services/classroomService';
 import { groupAssignmentsByClass } from '../../utils/assignmentUtils';
-import { normalizePositiveIntegerId } from '../../utils/gradeUtils';
+import { getValidId } from '../../utils/ids';
 import TeacherStudentsView from './TeacherStudentsView';
 
 export default function TeacherStudentsPage() {
@@ -34,8 +34,8 @@ export default function TeacherStudentsPage() {
         [rawAssignments]
     );
 
-    const urlClassId = normalizePositiveIntegerId(searchParams.get('classId'));
-    const contextClassId = normalizePositiveIntegerId(outletContext.selectedClassId);
+    const urlClassId = getValidId(searchParams.get('classId'));
+    const contextClassId = getValidId(outletContext.selectedClassId);
     const firstClassId = availableClasses[0]?.classId || '';
     const activeClassId = urlClassId || contextClassId || firstClassId;
 
@@ -172,7 +172,7 @@ export default function TeacherStudentsPage() {
 
     const handleSelectClass = useCallback(
         (nextClassId) => {
-            const normalized = normalizePositiveIntegerId(nextClassId);
+            const normalized = getValidId(nextClassId);
             if (!normalized || normalized === activeClassId) {
                 return;
             }

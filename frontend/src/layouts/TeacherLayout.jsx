@@ -60,20 +60,6 @@ function normalizeTeacherAssignment(raw) {
 
 /**
  * Gộp danh sách phân công theo từng lớp học để dùng cho dropdown chọn lớp.
- *
- * @param {Array<{
- *   classId: string,
- *   className: string,
- *   subjectId: string | null,
- *   subjectName: string | null,
- *   isHomeroom: boolean,
- * }>} assignments Danh sách phân công đã chuẩn hóa.
- * @returns {Array<{
- *   classId: string,
- *   className: string,
- *   isHomeroom: boolean,
- *   subjects: Array<{ subjectId: string, subjectName: string }>,
- * }>} Danh sách lớp duy nhất kèm các môn được phân công tại lớp đó.
  */
 function groupAssignmentsByClass(assignments) {
     const classMap = new Map();
@@ -120,10 +106,10 @@ export default function TeacherLayout() {
     const location = useLocation();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
-    const { user, logout, clearSession } = useAuth();
+    const { user, clearSession } = useAuth();
 
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const { isLoggingOut, handleLogout, handleSwitchAccount } = useLayoutLogout();
 
     const [assignments, setAssignments] = useState([]);
     const [isLoadingClasses, setIsLoadingClasses] = useState(true);
@@ -154,25 +140,12 @@ export default function TeacherLayout() {
                     rawList.map(normalizeTeacherAssignment).filter((item) => item.classId !== '')
                 );
             } catch (err) {
-                if (controller.signal.aborted || err?.name === 'AbortError') {
-                    return;
-                }
-                if (err?.code === 'UNAUTHENTICATED' || err?.status === 401) {
-                    clearSession();
-                    return;
-                }
-                if (err?.code === 'FORBIDDEN' || err?.status === 403) {
-                    setClassesError({ kind: 'forbidden' });
-                    return;
-                }
-                if (err?.code === 'NOT_FOUND' || err?.status === 404) {
-                    setClassesError({
-                        kind: 'not_found',
-                        message: err?.message || 'Không tìm thấy danh sách lớp được phân công.',
-                    });
-                    return;
-                }
-                setClassesError({ kind: 'network' });
+                handleLayoutFetchError(err, {
+                    signal: controller.signal,
+                    clearSession,
+                    setError: setClassesError,
+                    notFoundMessage: 'Không tìm thấy danh sách lớp được phân công.',
+                });
             } finally {
                 if (!controller.signal.aborted) {
                     setIsLoadingClasses(false);
@@ -229,23 +202,6 @@ export default function TeacherLayout() {
     const handleReload = useCallback(() => {
         setReloadTick((prev) => prev + 1);
     }, []);
-
-    const handleLogout = useCallback(async () => {
-        if (isLoggingOut) {
-            return;
-        }
-        setIsLoggingOut(true);
-        try {
-            await logout();
-        } finally {
-            setIsLoggingOut(false);
-        }
-    }, [isLoggingOut, logout]);
-
-    const handleSwitchAccount = useCallback(async () => {
-        await handleLogout();
-        navigate('/login', { replace: true });
-    }, [handleLogout, navigate]);
 
     const navItems = useMemo(() => {
         if (homeroomClasses.length > 0) {

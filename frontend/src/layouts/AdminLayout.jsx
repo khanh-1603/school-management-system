@@ -29,38 +29,10 @@ const ADMIN_NAV_ITEMS = [
  */
 export default function AdminLayout() {
     const location = useLocation();
-    const navigate = useNavigate();
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
 
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-    /**
-     * Đăng xuất khỏi phiên làm việc hiện tại.
-     *
-     * @returns {Promise<void>}
-     */
-    const handleLogout = useCallback(async () => {
-        if (isLoggingOut) {
-            return;
-        }
-        setIsLoggingOut(true);
-        try {
-            await logout();
-        } finally {
-            setIsLoggingOut(false);
-        }
-    }, [isLoggingOut, logout]);
-
-    /**
-     * Đăng xuất và điều hướng về màn hình đăng nhập để đổi tài khoản.
-     *
-     * @returns {Promise<void>}
-     */
-    const handleSwitchAccount = useCallback(async () => {
-        await handleLogout();
-        navigate('/login', { replace: true });
-    }, [handleLogout, navigate]);
+    const { isLoggingOut, handleLogout, handleSwitchAccount } = useLayoutLogout();
 
     const currentPageTitle = useMemo(() => {
         const matched = ADMIN_NAV_ITEMS.find((item) => location.pathname.startsWith(item.to));
