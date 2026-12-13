@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { getClassStudents, getTeacherClasses } from '../../../services/classroomService';
 import { getClassGrades } from '../../../services/gradeService';
 import { groupAssignmentsByClass } from '../../../utils/assignmentUtils';
-import { getValidId } from '../../../utils/ids';
+import { getValidId } from '../../../utils/id';
 import {
     buildInitialGrid,
     extractAvailableYears,

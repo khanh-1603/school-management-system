@@ -3,7 +3,7 @@ import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom
 import { useAuth } from '../../app/AuthContext';
 import { getClassStudents, getTeacherClasses } from '../../services/classroomService';
 import { groupAssignmentsByClass } from '../../utils/assignmentUtils';
-import { getValidId } from '../../utils/ids';
+import { getValidId } from '../../utils/id';
 import TeacherStudentsView from './TeacherStudentsView';
 
 export default function TeacherStudentsPage() {

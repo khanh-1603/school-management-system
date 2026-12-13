@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../app/AuthContext';
+import { useLayoutLogout } from './useLayoutLogout';
 import AppFooter from '../components/AppFooter';
 import AppHeader from '../components/AppHeader';
 import SidebarMenu from '../components/SidebarMenu';
