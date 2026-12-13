@@ -14,7 +14,7 @@ public class ClassroomRepository {
         this.jdbc = jdbc;
     }
 
-    public record TeachingClass(String classId, String className, String subjectId,
+    public record TeachingClass(String classId, String className, String classCode, String subjectId,
                                 String subjectName, boolean isHomeroom) {}
     public record Student(String id, String fullName, String studentCode) {}
 
@@ -22,7 +22,7 @@ public class ClassroomRepository {
         // A homeroom-only class has one row with null subject fields. Assignments
         // belonging to other teachers must never be exposed through the homeroom relation.
         return jdbc.sql("""
-                SELECT c.id AS class_id, c.name AS class_name, sub.id AS subject_id,
+                SELECT c.id AS class_id, c.name AS class_name, c.class_code AS class_code, sub.id AS subject_id,
                        sub.name AS subject_name, c.homeroom_teacher_id = :teacherId AS is_homeroom
                 FROM classes c
                 LEFT JOIN teaching_assignments ta ON ta.class_id = c.id AND ta.teacher_id = :teacherId
@@ -30,7 +30,7 @@ public class ClassroomRepository {
                 WHERE c.homeroom_teacher_id = :teacherId OR ta.id IS NOT NULL
                 ORDER BY c.class_code, c.id, sub.subject_code, sub.id
                 """).param("teacherId", teacherId).query((rs, row) -> new TeachingClass(
-                rs.getString("class_id"), rs.getString("class_name"), rs.getString("subject_id"),
+                rs.getString("class_id"), rs.getString("class_name"), rs.getString("class_code") ,rs.getString("subject_id"),
                 rs.getString("subject_name"), rs.getBoolean("is_homeroom"))).list();
     }
 

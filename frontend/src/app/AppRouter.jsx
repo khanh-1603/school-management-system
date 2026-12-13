@@ -5,7 +5,12 @@ import { GuestOnly, RequireAuth } from './RouteGuards';
 import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/StatusPages';
 import ParentAnnouncementsPage from '../pages/parent/ParentAnnouncementsPage';
+
+import TeacherClassesPage from '../pages/teacher/TeacherClassesPage';
+import TeacherStudentsPage from '../pages/teacher/TeacherStudentsPage';
+import TeacherGradesPage from '../pages/teacher/TeacherGradesPage';
 import TeacherAnnouncementsPage from '../pages/teacher/TeacherAnnouncementsPage';
+
 import AdminAuditLogsPage from '../pages/admin/AuditLogsPage';
 import ParentLayout from '../layouts/ParentLayout';
 import TeacherLayout from '../layouts/TeacherLayout';
@@ -65,11 +70,11 @@ export function AppRouter() {
           {/* Nhánh Giáo viên */}
           <Route element={<RequireAuth allowedRoles={[ROLES.TEACHER]} />}>
             <Route path="/teacher" element={<TeacherLayout />}>
-              {/* <Route index element={<Navigate to="classes" replace />} />
+              <Route index element={<Navigate to="classes" replace />} />
               <Route path="classes" element={<TeacherClassesPage />} />
               <Route path="students" element={<TeacherStudentsPage />} />
               <Route path="grades" element={<TeacherGradesPage />} />
-              <Route path="attendance" element={<TeacherAttendancePage />} />
+              {/* <Route path="attendance" element={<TeacherAttendancePage />} />
               <Route path="leave-requests" element={<TeacherLeaveRequestsPage />} /> */}
               <Route path="announcements" element={<TeacherAnnouncementsPage />} />
             </Route>
