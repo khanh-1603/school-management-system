@@ -328,7 +328,7 @@ export default function TeacherGradesView({
                                                 key={studentId}
                                                 className="group hover:bg-background transition-colors duration-state-change"
                                             >
-                                                <td className="sticky left-0 z-10 bg-surface group-hover:bg-background px-5 py-3.5 whitespace-nowrap transition-colors duration-state-change">
+                                                <td className="sticky left-0 z-10 bg-surface group-hover:bg-background px-5 py-3.5 whitespace-nowrap transition-colors duration-state-change text-body-md">
                                                     <div className="font-body text-body-strong text-text-primary">
                                                         {student.fullName}
                                                     </div>
@@ -359,7 +359,7 @@ export default function TeacherGradesView({
                                                     }
 
                                                     return (
-                                                        <td key={scoreType} className="px-4 py-3 text-center align-top">
+                                                        <td className="text-body-md" key={scoreType} className="px-4 py-3 text-center align-top">
                                                             <div className="inline-flex flex-col items-center gap-1">
                                                                 <input
                                                                     type="text"

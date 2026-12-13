@@ -101,6 +101,12 @@ export default function ParentLayout() {
     const { user, logout, clearSession } = useAuth();
 
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    useEffect(() => {
+        if (!isMobileMenuOpen) return;
+        const close = event => { if (event.key === 'Escape') setIsMobileMenuOpen(false); };
+        window.addEventListener('keydown', close);
+        return () => window.removeEventListener('keydown', close);
+    }, [isMobileMenuOpen]);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
     const [students, setStudents] = useState([]);
@@ -443,7 +449,7 @@ export default function ParentLayout() {
     }
 
     return (
-        <div className="min-h-screen flex bg-background text-text-primary font-body antialiased">
+        <div className="min-h-screen flex bg-background text-text-primary font-body antialiased lg:[&>aside]:w-[228px] [&>div>header]:sticky [&>div>header]:top-0 [&>div>header]:z-20 [&>div>header]:h-16 lg:[&>div>header]:h-20">
             <SidebarMenu
                 roleLabel="Phụ huynh"
                 items={navItems}
