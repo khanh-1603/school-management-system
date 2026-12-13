@@ -12,6 +12,8 @@ import TeacherGradesPage from '../pages/teacher/TeacherGradesPage';
 import TeacherAnnouncementsPage from '../pages/teacher/TeacherAnnouncementsPage';
 
 import AdminAuditLogsPage from '../pages/admin/AuditLogsPage';
+import AdminUsersPage from '../pages/admin/users/AdminUsersPage';
+
 import ParentLayout from '../layouts/ParentLayout';
 import TeacherLayout from '../layouts/TeacherLayout';
 import AdminLayout from '../layouts/AdminLayout';
@@ -83,12 +85,12 @@ export function AppRouter() {
           {/* Nhánh Quản trị viên */}
           <Route element={<RequireAuth allowedRoles={[ROLES.ADMIN]} />}>
             <Route path="/admin" element={<AdminLayout />}>
-              {/* <Route index element={<Navigate to="users" replace />} />
+              <Route index element={<Navigate to="users" replace />} />
               <Route path="users" element={<AdminUsersPage />} />
-              <Route path="classes" element={<AdminClassesPage />} />
-              <Route path="students" element={<AdminStudentsPage />} />
-              <Route path="parent-students" element={<AdminParentStudentsPage />} />
-              <Route path="teaching-assignments" element={<AdminTeachingAssignmentsPage />} /> */}
+              {/* <Route path="classes" element={<AdminClassesPage />} /> */}
+              {/* <Route path="students" element={<AdminStudentsPage />} /> */}
+              {/* <Route path="parent-students" element={<AdminParentStudentsPage />} /> */}
+              {/* <Route path="teaching-assignments" element={<AdminTeachingAssignmentsPage />} /> */}
               <Route path="audit-logs" element={<AdminAuditLogsPage />} />
             </Route>
           </Route>
