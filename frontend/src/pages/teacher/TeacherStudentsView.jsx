@@ -195,7 +195,7 @@ export default function TeacherStudentsView({
                                     <tr>
                                         <th
                                             scope="col"
-                                            className="sticky left-0 z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary w-48 whitespace-nowrap"
+                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary w-48 whitespace-nowrap"
                                         >
                                             Mã học sinh
                                         </th>
@@ -221,7 +221,7 @@ export default function TeacherStudentsView({
                                             key={student.id}
                                             className="group hover:bg-background transition-colors duration-state-change"
                                         >
-                                            <td className="sticky left-0 z-10 bg-surface group-hover:bg-background px-5 py-3.5 font-body text-body-strong tabular-nums text-text-primary whitespace-nowrap transition-colors duration-state-change">
+                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 font-body text-body-strong tabular-nums text-text-primary whitespace-nowrap transition-colors duration-state-change">
                                                 {student.studentCode || '—'}
                                             </td>
 

@@ -136,7 +136,7 @@ h-control-height px-4 rounded bg-danger-soft text-on-danger-soft border border-d
 
 * **Không dùng `font-mono` / `text-mono-sm` trong bảng** (cỡ chữ quá nhỏ, khó đọc). Luôn dùng `font-body text-body-strong` (tên, tiêu đề chính) và `font-body text-body-md tabular-nums` (mã số, điểm số, ngày tháng).
 * Bảng bọc trong `border border-border-strong rounded-md overflow-x-auto bg-surface`.
-* Ghim cứng cột định danh đầu tiên bằng `sticky left-0 z-10` (kèm nền `bg-soft-blue` ở `<thead>` và `bg-surface group-hover:bg-background` ở `<tbody>`) để cuộn ngang trên mobile không mất tên.
+* Ghim cứng cột định danh đầu tiên bằng `md:sticky md:left-0 md:z-10` (kèm nền `bg-soft-blue` ở `<thead>` và `bg-surface group-hover:bg-background` ở `<tbody>`) để cuộn ngang trên mobile không mất tên.
 
 ### 6.3. Quy tắc Dropdown (`<select>`) & Validate Form
 

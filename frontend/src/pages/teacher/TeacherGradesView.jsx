@@ -304,7 +304,7 @@ export default function TeacherGradesView({
                                     <tr>
                                         <th
                                             scope="col"
-                                            className="sticky left-0 z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary min-w-[200px] whitespace-nowrap"
+                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary min-w-[200px] whitespace-nowrap"
                                         >
                                             Học sinh
                                         </th>
@@ -328,7 +328,7 @@ export default function TeacherGradesView({
                                                 key={studentId}
                                                 className="group hover:bg-background transition-colors duration-state-change"
                                             >
-                                                <td className="sticky left-0 z-10 bg-surface group-hover:bg-background px-5 py-3.5 whitespace-nowrap transition-colors duration-state-change">
+                                                <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 whitespace-nowrap transition-colors duration-state-change">
                                                     <div className="font-body text-body-strong text-text-primary">
                                                         {student.fullName}
                                                     </div>

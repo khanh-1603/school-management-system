@@ -135,7 +135,7 @@ export default function AdminUsersView({
                             <table className="w-full text-left border-collapse">
                                 <thead className="bg-soft-blue border-b border-border-strong">
                                     <tr>
-                                        <th className="sticky left-0 z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary">
+                                        <th className="md:sticky md:left-0 md:z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary">
                                             Họ và tên / Email
                                         </th>
                                         <th className="px-5 py-3.5 font-title text-title-md text-text-primary">Vai trò</th>
@@ -148,7 +148,7 @@ export default function AdminUsersView({
                                         const locked = isUserLocked(item);
                                         return (
                                             <tr key={item.id} className="group hover:bg-background transition-colors">
-                                                <td className="sticky left-0 z-10 bg-surface group-hover:bg-background px-5 py-3.5 transition-colors">
+                                                <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 transition-colors">
                                                     <div className="font-body text-body-strong text-text-primary">{item.fullName}</div>
                                                     <div className="font-body text-body-md text-text-secondary tabular-nums">
                                                         {item.email}
