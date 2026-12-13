@@ -1,0 +1,66 @@
+# Frontend giáo viên T-01–T-04 — bản cập nhật 13/12/2026
+
+Nhánh local: codex/frontend-teacher; đã đồng bộ upstream/main ff87649.
+Không push GitHub, không tạo PR theo yêu cầu của bạn.
+
+## Chạy
+
+Mở terminal trong frontend:
+
+    npm ci
+    npm run dev
+
+Mở http://localhost:5173; backend cần chạy http://localhost:8080. Vite proxy /api,
+session cookie được gửi bằng credentials include. Source không có mock API.
+
+## Chuẩn chung đã áp dụng
+
+- Theo docs/ui/frontend_ui_guidelines.md, docs/ui/systemStatus.md và .agent/rules/frontend-rules.md.
+- JavaScript, React, Tailwind; Page quản lý state/API, View nhận props. Không viết JSDoc mới trong UI.
+- Dùng layout/header/sidebar/footer và components/status sẵn có; không sửa cấu trúc component chung.
+- Chữ trong bảng dùng text-body-strong và text-body-md; không dùng text-mono-* ở các bảng được triển khai/cập nhật.
+- Input/select/button 44px; card 12px; bảng cuộn ngang, cột học sinh ghim trái.
+- Desktop sidebar228px, topbar mobile/tablet64px sticky, drawer Esc.
+- Tái sử dụng constants/academicConstants.js và utils/assignmentUtils.js khi phù hợp.
+
+## Chức năng
+
+- Giữ T-01–T-03 hiện có của upstream: TeacherClassesPage/View, TeacherStudentsPage/View,
+  TeacherGradesPage/View cùng grades/*, classroomService/gradeService/subjectService,
+  academicConstants/assignmentUtils/gradeUtils. Đã đổi typography bảng theo yêu cầu.
+- Thêm /teacher/attendance?classId=1&date=2026-12-11 (T-04) qua TeacherAttendancePage/View.
+- T-04 nhập groupAssignmentsByClass từ utils/assignmentUtils.js để chỉ chọn lớp GVCN;
+  dùng components/UnsavedChangesModal.jsx cho rời trang/đổi lớp/ngày/đăng xuất còn nháp.
+- Dữ liệu từ GET /api/classes/:id/students và GET /api/classes/:id/attendance?date=.
+  Không tự đánh dấu có mặt khi chưa có bản ghi. Có thao tác rõ ràng điền ô trống có mặt.
+- PUT /api/classes/:id/attendance gửi {date,items:[{studentId,status}]} cho các học sinh
+  đã thay đổi. Không gửi actor hay note; trạng thái PRESENT/EXCUSED/UNEXCUSED/LATE.
+- Ngày nghiệp vụ YYYY-MM-DD, hôm nay theo Asia/Ho_Chi_Minh, chỉ T2–T6, không tương lai.
+  Mở cuối tuần mặc định dùng ngày học gần nhất; cho phép điểm danh bù.
+- Khóa nhập và chuyển ngữ cảnh khi đang lưu, không tự retry PUT. 400 giữ nháp;
+  401 xóa phiên; 403/404 ẩn bảng và yêu cầu tải lại quyền. Mất mạng/500/409 yêu cầu
+  GET đối chiếu đúng lớp/ngày trước lưu tiếp, bỏ nháp đã khớp server và giữ nháp còn lại.
+- constants/attendance.js chứa enum/labels; attendanceUtils.js xử lý ngày và đối chiếu;
+  attendanceService.js chỉ gọi API. Không lưu nháp dữ liệu học sinh vào localStorage.
+- Seed GVCN: gv.lyluan@actvn.edu.vn / Demo@2026.
+
+LƯU Ý BACKEND T-04: upstream hiện chưa có controller API điểm danh. Frontend đã nối
+đúng contract GET/PUT nhưng cần backend triển khai các endpoint này mới dùng dữ liệu thật.
+Kiểm thử trình duyệt của T-04 hiện dùng API fixtures, không phải end-to-end backend thật.
+
+## Kiểm tra
+
+- npm run build đạt; npm test: 4 test attendance contract/ngày/trạng thái/assignment grouping đạt.
+- ESLint các file tính năng mới đạt; không tuyên bố lint toàn repo đạt vì còn file upstream ngoài phạm vi.
+- Chrome headless API fixtures ở 1440/820/390px; preview kèm gói là dữ liệu kiểm thử.
+- Kiểm tra ngày sai không mất nháp; modal tiếp tục/bỏ nháp; hủy đăng xuất; khóa lúc ghi; lưu/400; mạng lỗi sau commit và đối chiếu;403;đổi tài khoản sau403 vẫn có modal;chặn lớp ngoài GVCN;sticky và trạng thái đọc trọn trên mobile.
+
+## Tích hợp hai bản
+
+Đây là hai frontend source đầy đủ trên hai nhánh local độc lập, không phải hai bản
+để chép đè lần lượt. Khi ghép vào cùng repo, giữ router của bản giáo viên (có T-04),
+thêm import StudentsPage và ba route con students/grades/timetable trong ParentLayout
+từ bản phụ huynh; chép StudentsPage/View và studentService từ bản phụ huynh.
+Giữ một bản src/features/academic; academic.js chỉ được dùng bởi bản phụ huynh.
+Giữ ParentLayout đã cập nhật của phụ huynh, TeacherLayout của giáo viên.
+Không thay đổi hoặc ghi đè backend khi tích hợp các file frontend.

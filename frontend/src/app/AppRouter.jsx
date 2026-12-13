@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider } from 'react-router-dom';
 import { ROLES, getHomePathByRole } from '../constants/roles';
 import { AuthProvider, useAuth } from './AuthContext';
 import { GuestOnly, RequireAuth } from './RouteGuards';
@@ -6,6 +6,7 @@ import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/StatusPages';
 import ParentAnnouncementsPage from '../pages/parent/ParentAnnouncementsPage';
 
+import TeacherAttendancePage from '../pages/teacher/TeacherAttendancePage';
 import TeacherClassesPage from '../pages/teacher/TeacherClassesPage';
 import TeacherStudentsPage from '../pages/teacher/TeacherStudentsPage';
 import TeacherGradesPage from '../pages/teacher/TeacherGradesPage';
@@ -42,11 +43,7 @@ function RootRedirect() {
 /**
  * Bộ định tuyến trung tâm của ứng dụng, áp dụng Route Guard theo vai trò từ server.
  */
-export function AppRouter() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
+const router = createBrowserRouter(createRoutesFromElements(<>
           <Route path="/" element={<RootRedirect />} />
 
           {/* Chỉ người chưa đăng nhập */}
@@ -74,7 +71,8 @@ export function AppRouter() {
               <Route path="classes" element={<TeacherClassesPage />} />
               <Route path="students" element={<TeacherStudentsPage />} />
               <Route path="grades" element={<TeacherGradesPage />} />
-              {/* <Route path="attendance" element={<TeacherAttendancePage />} />
+              <Route path="attendance" element={<TeacherAttendancePage />} />
+              {/*
               <Route path="leave-requests" element={<TeacherLeaveRequestsPage />} /> */}
               <Route path="announcements" element={<TeacherAnnouncementsPage />} />
             </Route>
@@ -95,8 +93,5 @@ export function AppRouter() {
 
           {/* Mọi đường dẫn không khớp */}
           <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
-  );
-}
+</>));
+export function AppRouter() { return <AuthProvider><RouterProvider router={router} /></AuthProvider>; }

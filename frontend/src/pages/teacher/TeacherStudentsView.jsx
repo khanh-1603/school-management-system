@@ -221,16 +221,16 @@ export default function TeacherStudentsView({
                                             key={student.id}
                                             className="group hover:bg-background transition-colors duration-state-change"
                                         >
-                                            <td className="sticky left-0 z-10 bg-surface group-hover:bg-background px-5 py-3.5 font-body text-body-strong tabular-nums text-text-primary whitespace-nowrap transition-colors duration-state-change">
+                                            <td className="sticky left-0 z-10 bg-surface group-hover:bg-background px-5 py-3.5 font-body text-body-strong tabular-nums text-text-primary whitespace-nowrap transition-colors duration-state-change text-body-md">
                                                 {student.studentCode || '—'}
                                             </td>
 
-                                            <td className="px-5 py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap">
+                                            <td className="px-5 py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap text-body-md">
                                                 {student.fullName}
                                             </td>
 
                                             {canOpenGrades && (
-                                                <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                                                <td className="px-5 py-3.5 text-right whitespace-nowrap text-body-md">
                                                     <button
                                                         type="button"
                                                         onClick={() => onOpenGrades?.(student)}
