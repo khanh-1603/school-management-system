@@ -1,4 +1,4 @@
-package vn.actvn.school_management_system.user.repository;
+package vn.actvn.school_management_system.user;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;

@@ -1,4 +1,4 @@
-package vn.actvn.school_management_system.user.service;
+package vn.actvn.school_management_system.user;
 
 import java.time.Clock;
 import java.util.List;
@@ -17,7 +17,6 @@ import vn.actvn.school_management_system.common.util.Times;
 import vn.actvn.school_management_system.user.dto.CreateUserRequest;
 import vn.actvn.school_management_system.user.dto.UpdateUserRequest;
 import vn.actvn.school_management_system.user.dto.UserItemResponse;
-import vn.actvn.school_management_system.user.repository.UserRepository;
 
 @Service
 public class UserService {

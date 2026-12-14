@@ -1,4 +1,4 @@
-package vn.actvn.school_management_system.user.controller;
+package vn.actvn.school_management_system.user;
 
 import java.util.List;
 import java.util.Map;
@@ -19,7 +19,6 @@ import vn.actvn.school_management_system.common.response.ApiResponse;
 import vn.actvn.school_management_system.user.dto.CreateUserRequest;
 import vn.actvn.school_management_system.user.dto.UpdateUserRequest;
 import vn.actvn.school_management_system.user.dto.UserItemResponse;
-import vn.actvn.school_management_system.user.service.UserService;
 
 @RestController
 @RequestMapping("/api/admin/users")
