@@ -3,7 +3,7 @@ import {
     ForbiddenScreen,
     LoadingStateScreen,
     NetworkErrorScreen,
-} from '../../components/status';
+} from '../../../components/status';
 
 export default function TeacherClassesView({
     userName = 'Giáo viên',

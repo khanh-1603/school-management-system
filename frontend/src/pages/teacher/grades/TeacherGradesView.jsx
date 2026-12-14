@@ -1,13 +1,13 @@
 import { AlertCircle, AlertTriangle, CheckCircle2, Search } from 'lucide-react';
-import UnsavedChangesModal from '../../components/UnsavedChangesModal';
+import UnsavedChangesModal from '../../../components/UnsavedChangesModal';
 import {
     EmptyStateScreen,
     ForbiddenScreen,
     LoadingStateScreen,
     NetworkErrorScreen,
     StatusStateCard,
-} from '../../components/status';
-import { SCORE_TYPES, TERMS } from '../../constants/academicConstants';
+} from '../../../components/status';
+import { SCORE_TYPES, TERMS } from '../../../constants/academicConstants';
 
 const SCORE_COLUMNS = [
     { key: 'TX1', label: 'TX1' },

@@ -5,7 +5,7 @@ import {
     LoadingStateScreen,
     NetworkErrorScreen,
     StatusStateCard,
-} from '../../components/status';
+} from '../../../components/status';
 
 const STUDENTS_TABLE_COLUMNS = ['Mã học sinh', 'Họ và tên', 'Thao tác'];
 
