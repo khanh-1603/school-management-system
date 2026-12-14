@@ -1,28 +1,29 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { ROLES, getHomePathByRole } from '../constants/roles';
-import { AuthProvider, useAuth } from './AuthContext';
-import { GuestOnly, RequireAuth } from './RouteGuards';
-import { LoginPage } from '../pages/LoginPage';
-import { NotFoundPage } from '../pages/StatusPages';
-import ParentAnnouncementsPage from '../pages/parent/announcements/ParentAnnouncementsPage';
-import StudentsPage from '../pages/parent/StudentsPage';
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { ROLES, getHomePathByRole } from "../constants/roles";
+import { AuthProvider, useAuth } from "./AuthContext";
+import { GuestOnly, RequireAuth } from "./RouteGuards";
+import { LoginPage } from "../pages/LoginPage";
+import { NotFoundPage } from "../pages/StatusPages";
+import ParentAnnouncementsPage from "../pages/parent/announcements/ParentAnnouncementsPage";
+import StudentsPage from "../pages/parent/StudentsPage";
 
-import TeacherClassesPage from '../pages/teacher/classes/TeacherClassesPage';
-import TeacherStudentsPage from '../pages/teacher/students/TeacherStudentsPage';
-import TeacherGradesPage from '../pages/teacher/grades/TeacherGradesPage';
-import TeacherAnnouncementsPage from '../pages/teacher/announcements/TeacherAnnouncementsPage';
+import TeacherClassesPage from "../pages/teacher/classes/TeacherClassesPage";
+import TeacherStudentsPage from "../pages/teacher/students/TeacherStudentsPage";
+import TeacherGradesPage from "../pages/teacher/grades/TeacherGradesPage";
+import TeacherAnnouncementsPage from "../pages/teacher/announcements/TeacherAnnouncementsPage";
+import TeacherAttendancePage from "../pages/teacher/attendance/TeacherAttendancePage";
+import TeacherLeaveRequestsPage from "../pages/teacher/leave-requests/TeacherLeaveRequestsPage";
 
-import AdminUsersPage from '../pages/admin/users/AdminUsersPage';
-import AdminClassesPage from '../pages/admin/classroom/AdminClassesPage';
-import AdminStudentsPage from '../pages/admin/students/AdminStudentsPage';
-import AdminParentLinksPage from '../pages/admin/parentStudents/AdminParentLinksPage';
-import AdminAssignmentsPage from '../pages/admin/assignments/AdminAssignmentsPage';
-import AdminAuditLogsPage from '../pages/admin/auditLogs/AuditLogsPage';
+import AdminUsersPage from "../pages/admin/users/AdminUsersPage";
+import AdminClassesPage from "../pages/admin/classroom/AdminClassesPage";
+import AdminStudentsPage from "../pages/admin/students/AdminStudentsPage";
+import AdminParentLinksPage from "../pages/admin/parentStudents/AdminParentLinksPage";
+import AdminAssignmentsPage from "../pages/admin/assignments/AdminAssignmentsPage";
+import AdminAuditLogsPage from "../pages/admin/auditLogs/AuditLogsPage";
 
-
-import ParentLayout from '../layouts/ParentLayout';
-import TeacherLayout from '../layouts/TeacherLayout';
-import AdminLayout from '../layouts/AdminLayout';
+import ParentLayout from "../layouts/ParentLayout";
+import TeacherLayout from "../layouts/TeacherLayout";
+import AdminLayout from "../layouts/AdminLayout";
 
 /**
  * Xử lý đường dẫn gốc `/`: tự động điều hướng về màn hình theo role hoặc `/login`.
@@ -30,18 +31,20 @@ import AdminLayout from '../layouts/AdminLayout';
 function RootRedirect() {
   const { status, user, sessionError, checkSession } = useAuth();
 
-  if (status === 'checking') {
+  if (status === "checking") {
     return <p>Đang kiểm tra phiên...</p>;
   }
-  if (status === 'error') {
+  if (status === "error") {
     return (
       <div>
         <p>Không kiểm tra được phiên: {sessionError}</p>
-        <button type="button" onClick={checkSession}>Thử lại</button>
+        <button type="button" onClick={checkSession}>
+          Thử lại
+        </button>
       </div>
     );
   }
-  if (status === 'authenticated' && user) {
+  if (status === "authenticated" && user) {
     return <Navigate to={getHomePathByRole(user.role)} replace />;
   }
   return <Navigate to="/login" replace />;
@@ -68,14 +71,20 @@ export function AppRouter() {
               <Route index element={<Navigate to="students" replace />} />
               <Route path="students" element={<StudentsPage />} />
               <Route path="grades" element={<StudentsPage view="grades" />} />
-              <Route path="timetable" element={<StudentsPage view="timetable" />} />
+              <Route
+                path="timetable"
+                element={<StudentsPage view="timetable" />}
+              />
               {/* <Route index element={<Navigate to="students" replace />} />
               <Route path="students" element={<ParentStudentsPage />} />
               <Route path="grades" element={<ParentGradesPage />} />
               <Route path="attendance" element={<ParentAttendancePage />} />
               <Route path="leave-requests" element={<ParentLeaveRequestsPage />} />
               <Route path="timetable" element={<ParentTimetablePage />} /> */}
-              <Route path="announcements" element={<ParentAnnouncementsPage />} />
+              <Route
+                path="announcements"
+                element={<ParentAnnouncementsPage />}
+              />
             </Route>
           </Route>
 
@@ -86,9 +95,17 @@ export function AppRouter() {
               <Route path="classes" element={<TeacherClassesPage />} />
               <Route path="students" element={<TeacherStudentsPage />} />
               <Route path="grades" element={<TeacherGradesPage />} />
+              <Route path="attendance" element={<TeacherAttendancePage />} />
+              <Route
+                path="leave-requests"
+                element={<TeacherLeaveRequestsPage />}
+              />
               {/* <Route path="attendance" element={<TeacherAttendancePage />} />
               <Route path="leave-requests" element={<TeacherLeaveRequestsPage />} /> */}
-              <Route path="announcements" element={<TeacherAnnouncementsPage />} />
+              <Route
+                path="announcements"
+                element={<TeacherAnnouncementsPage />}
+              />
             </Route>
           </Route>
 
@@ -99,8 +116,14 @@ export function AppRouter() {
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="classes" element={<AdminClassesPage />} />
               <Route path="students" element={<AdminStudentsPage />} />
-              <Route path="parent-students" element={<AdminParentLinksPage />} />
-              <Route path="teaching-assignments" element={<AdminAssignmentsPage />} />
+              <Route
+                path="parent-students"
+                element={<AdminParentLinksPage />}
+              />
+              <Route
+                path="teaching-assignments"
+                element={<AdminAssignmentsPage />}
+              />
               <Route path="audit-logs" element={<AdminAuditLogsPage />} />
             </Route>
           </Route>
