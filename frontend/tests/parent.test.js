@@ -4,7 +4,7 @@ import {
   listLinkedStudents,
   getStudentGrades,
   getStudentTimetable,
-} from "../src/services/studentService.js";
+} from "../src/services/parentAcademicService.js";
 import {
   displayScore,
   validateSchoolYear,
@@ -73,4 +73,15 @@ test("zero scores are shown and school years are explicit optional filters", () 
   assert.equal(validateSchoolYear(""), "");
   assert.equal(validateSchoolYear("2026-2027"), "");
   assert.notEqual(validateSchoolYear("2026/2027"), "");
+});
+
+test("student records reject a mismatched child or malformed items", async () => {
+  for (const records of [
+    { studentId: "99", items: [] },
+    { studentId: "12", items: null },
+  ]) {
+    globalThis.fetch = async () => Response.json({ success: true, data: records });
+    await assert.rejects(() => getStudentGrades({ studentId: "12" }), /không khớp/);
+    await assert.rejects(() => getStudentTimetable({ studentId: "12" }), /không khớp/);
+  }
 });

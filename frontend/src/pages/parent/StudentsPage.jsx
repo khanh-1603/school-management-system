@@ -1,11 +1,9 @@
 import {
   StudentsView,
-  StudentRecordsView,
-  GradeTableView,
-  GradeTableView1,
-  TimetableView,
-  TimetableView1,
 } from "./StudentsView";
+import { StudentRecordsView } from "./StudentRecordsView";
+import { GradeTableView, GradeTableView1 } from "./StudentGradeViews";
+import { TimetableView, TimetableView1 } from "./StudentTimetableViews";
 import { useState } from "react";
 import { useNavigate, useOutletContext, useLocation } from "react-router-dom";
 
@@ -14,7 +12,7 @@ import { validateSchoolYear } from "../../features/academic/academic";
 import {
   getStudentGrades,
   getStudentTimetable,
-} from "../../services/studentService";
+} from "../../services/parentAcademicService";
 
 function dateLabel(value) {
   if (!value) return "Chưa cập nhật";
@@ -86,6 +84,18 @@ function StudentRecords({ student, view, onAccessLost }) {
     }
   }
 
+  function changeYear(value) {
+    setDraft({ ...draft, schoolYear: value });
+    if (validation && !validateSchoolYear(value.trim())) setValidation("");
+  }
+
+  function clearFilters() {
+    setDraft({ schoolYear: "", term: "" });
+    setFilters({ schoolYear: "", term: "" });
+    setValidation("");
+    query.retry();
+  }
+
   return (
     <StudentRecordsView
       view={view}
@@ -93,8 +103,9 @@ function StudentRecords({ student, view, onAccessLost }) {
       validation={validation}
       draft={draft}
       setDraft={setDraft}
-      setFilters={setFilters}
-      setValidation={setValidation}
+      onYearChange={changeYear}
+      onYearBlur={() => setValidation(validateSchoolYear(draft.schoolYear.trim()))}
+      onClearFilters={clearFilters}
       query={query}
       denied={denied}
       onAccessLost={onAccessLost}
