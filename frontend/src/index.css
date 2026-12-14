@@ -31,6 +31,7 @@
   --color-danger: #EF4444;
   --color-danger-soft: #FEECEC;
   --color-on-danger-soft: #930013;
+  --color-danger-strong: #DC2626;
 
   --color-info: #2563EB;
   --color-info-soft: #EFF6FF;
@@ -44,19 +45,33 @@
   /* Fonts */
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
-  /* Spacing & Sizing */
-  --spacing-control-height: 2.75rem;
-  /* 44px */
+  /* Spacing & Sizing (Mobile-first) */
+  --spacing-control-height: 2.375rem;
+  /* 38px trên mobile */
   --spacing-page-desktop: 2.5rem;
   /* 40px */
-  --spacing-page-mobile: 1.25rem;
-  /* 20px */
+  --spacing-page-mobile: 0.75rem;
+  /* 12px trên Mobile S */
 
   /* Border Radius */
   --radius-sm: 4px;
   --radius: 8px;
   --radius-md: 12px;
   --radius-full: 9999px;
+}
+
+@media (min-width: 375px) {
+  :root {
+    --spacing-page-mobile: 1.25rem;
+    /* 20px từ Mobile M trở lên */
+  }
+}
+
+@media (min-width: 640px) {
+  :root {
+    --spacing-control-height: 2.75rem;
+    /* 44px chuẩn system.md từ Tablet/Laptop */
+  }
 }
 
 @layer base {
@@ -70,66 +85,150 @@
   }
 
   button {
-    font-size: 14px;
-    line-height: 21px;
+    font-size: 13px;
+    line-height: 19px;
+  }
+
+  @media (min-width: 375px) {
+    button {
+      font-size: 14px;
+      line-height: 21px;
+    }
   }
 }
 
-/* Typography utility classes from system.md */
-.text-display-lg {
-  font-size: 40px;
-  line-height: 52px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
-}
+/* Typography utility classes - Mobile-first (Mobile S -> Mobile M/L -> Tablet/Laptop) */
+@layer utilities {
+  .text-display-lg {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+  }
 
-.text-headline-lg {
-  font-size: 30px;
-  line-height: 40px;
-  font-weight: 600;
-  letter-spacing: -0.3px;
-}
+  .text-headline-lg {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+  }
 
-.text-headline-md {
-  font-size: 22px;
-  line-height: 30px;
-  font-weight: 600;
-  letter-spacing: -0.2px;
-}
+  .text-headline-md {
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+  }
 
-.text-title-md {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-}
+  .text-title-md {
+    font-size: 13px;
+    line-height: 19px;
+    font-weight: 600;
+  }
 
-.text-body-md {
-  font-size: 14px;
-  line-height: 21px;
-  font-weight: 400;
-}
+  .text-body-md {
+    font-size: 13px;
+    line-height: 19px;
+    font-weight: 400;
+  }
 
-.text-body-strong {
-  font-size: 14px;
-  line-height: 21px;
-  font-weight: 600;
-}
+  .text-body-strong {
+    font-size: 13px;
+    line-height: 19px;
+    font-weight: 600;
+  }
 
-.text-label-md {
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 600;
-}
+  .text-label-md {
+    font-size: 12px;
+    line-height: 17px;
+    font-weight: 600;
+  }
 
-.text-label-sm {
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 600;
-}
+  .text-label-sm {
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+  }
 
-.text-mono-sm {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 500;
+  .text-mono-sm {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 17px;
+    font-weight: 500;
+  }
+
+  /* Mốc 2: Mobile M / L (375px trở lên) */
+  @media (min-width: 375px) {
+    .text-display-lg {
+      font-size: 30px;
+      line-height: 38px;
+    }
+
+    .text-headline-lg {
+      font-size: 24px;
+      line-height: 32px;
+    }
+
+    .text-headline-md {
+      font-size: 19px;
+      line-height: 26px;
+    }
+
+    .text-title-md {
+      font-size: 14px;
+      line-height: 20px;
+    }
+
+    .text-body-md,
+    .text-body-strong {
+      font-size: 14px;
+      line-height: 21px;
+    }
+
+    .text-label-md {
+      font-size: 13px;
+      line-height: 19px;
+    }
+
+    .text-label-sm {
+      font-size: 12px;
+      line-height: 18px;
+    }
+
+    .text-mono-sm {
+      font-size: 12.5px;
+      line-height: 18px;
+    }
+  }
+
+  /* Mốc 3: Tablet & Laptop (640px trở lên - nguyên bản system.md) */
+  @media (min-width: 640px) {
+    .text-display-lg {
+      font-size: 40px;
+      line-height: 52px;
+      letter-spacing: -0.5px;
+    }
+
+    .text-headline-lg {
+      font-size: 30px;
+      line-height: 40px;
+      letter-spacing: -0.3px;
+    }
+
+    .text-headline-md {
+      font-size: 22px;
+      line-height: 30px;
+      letter-spacing: -0.2px;
+    }
+
+    .text-title-md {
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    .text-mono-sm {
+      font-size: 13px;
+      line-height: 18px;
+    }
+  }
 }

@@ -135,8 +135,8 @@ export default function SidebarMenu({
                                                 </span>
                                                 <span
                                                     className={`font-body truncate ${isActive
-                                                            ? 'text-body-strong text-on-primary-blue'
-                                                            : 'text-body-md text-on-primary-navy'
+                                                        ? 'text-body-strong text-on-primary-blue'
+                                                        : 'text-body-md text-on-primary-navy'
                                                         }`}
                                                 >
                                                     {item.label}
@@ -146,7 +146,7 @@ export default function SidebarMenu({
                                             {count > 0 && (
                                                 <span
                                                     aria-label={`${count} thông báo mới`}
-                                                    className="min-w-[20px] h-5 px-1.5 rounded-full bg-danger-strong text-on-danger-strong font-label text-label-sm inline-flex items-center justify-center shrink-0"
+                                                    className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white hover:bg-red-700 font-label text-label-sm inline-flex items-center justify-center shrink-0"
                                                 >
                                                     {badgeText}
                                                 </span>

@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { CheckCircle2, Plus, X } from 'lucide-react';
+import SearchableSelect from '../../../components/SearchableSelect';
 import { EmptyStateScreen } from '../../../components/status';
 import AdminAssignmentModals from './AdminAssignmentModals';
 
@@ -26,6 +28,26 @@ export default function AdminAssignmentsView({
     onConfirmRemove,
 }) {
     const hasFilters = Boolean(teacherFilter || classFilter);
+
+    const teacherOptions = useMemo(
+        () =>
+            teachers.map((t) => ({
+                value: String(t.id),
+                label: t.fullName,
+                sublabel: t.email || '',
+            })),
+        [teachers]
+    );
+
+    const classOptions = useMemo(
+        () =>
+            classes.map((cls) => ({
+                value: String(cls.id),
+                label: cls.name,
+                sublabel: cls.classCode ?? cls.code ?? '',
+            })),
+        [classes]
+    );
 
     return (
         <div className="flex flex-col gap-6">
@@ -56,41 +78,29 @@ export default function AdminAssignmentsView({
                 </div>
             )}
 
-            <section className="bg-surface border border-border rounded-md p-6 flex flex-col gap-5">
-                {/* Thanh bộ lọc và nút tạo mới */}
+            <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-4 sm:gap-5">
+                {/* Thanh bộ lọc tìm kiếm và nút tạo mới */}
                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                    <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-                        <label className="flex flex-col gap-1.5 w-full sm:w-64">
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 flex-1 min-w-0">
+                        <div className="flex flex-col gap-1.5 flex-1 min-w-0 lg:max-w-xs">
                             <span className="font-label text-label-md text-text-primary">Giáo viên</span>
-                            <select
+                            <SearchableSelect
+                                options={teacherOptions}
                                 value={teacherFilter}
-                                onChange={(e) => onTeacherFilterChange(e.target.value)}
-                                className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change cursor-pointer"
-                            >
-                                <option value="">Tất cả</option>
-                                {teachers.map((t) => (
-                                    <option key={t.id} value={String(t.id)}>
-                                        {t.fullName}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                                onChange={onTeacherFilterChange}
+                                emptyOptionLabel="Tất cả giáo viên"
+                            />
+                        </div>
 
-                        <label className="flex flex-col gap-1.5 w-full sm:w-64">
+                        <div className="flex flex-col gap-1.5 flex-1 min-w-0 lg:max-w-xs">
                             <span className="font-label text-label-md text-text-primary">Lớp</span>
-                            <select
+                            <SearchableSelect
+                                options={classOptions}
                                 value={classFilter}
-                                onChange={(e) => onClassFilterChange(e.target.value)}
-                                className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change cursor-pointer"
-                            >
-                                <option value="">Tất cả</option>
-                                {classes.map((cls) => (
-                                    <option key={cls.id} value={String(cls.id)}>
-                                        {cls.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                                onChange={onClassFilterChange}
+                                emptyOptionLabel="Tất cả lớp"
+                            />
+                        </div>
                     </div>
 
                     <button
@@ -131,25 +141,25 @@ export default function AdminAssignmentsView({
                                     <tr>
                                         <th
                                             scope="col"
-                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Giáo viên
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Lớp
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Môn học
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary text-center w-36 whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary text-center w-36 whitespace-nowrap"
                                         >
                                             Thao tác
                                         </th>
@@ -161,16 +171,16 @@ export default function AdminAssignmentsView({
                                             key={item.rowKey}
                                             className="group hover:bg-background transition-colors duration-state-change"
                                         >
-                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap transition-colors duration-state-change">
+                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap transition-colors duration-state-change">
                                                 {item.teacherName}
                                             </td>
-                                            <td className="px-5 py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
                                                 {item.className}
                                             </td>
-                                            <td className="px-5 py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
                                                 {item.subjectName}
                                             </td>
-                                            <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 text-center whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     onClick={() => onOpenRemove(item)}

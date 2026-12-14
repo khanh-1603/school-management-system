@@ -4,11 +4,6 @@ import { EmptyStateScreen } from '../../../components/status';
 import { formatUtcToVietnamDateTime } from '../../../utils/dateTime';
 import { extractAuditDiff, getAuditActorDisplay } from '../../../utils/auditLogHelpers';
 
-/**
- * Danh sách các cột chuẩn của bảng Nhật ký kiểm toán (đồng bộ với `LoadingStateScreen`).
- *
- * @type {string[]}
- */
 const AUDIT_TABLE_COLUMNS = [
   'Người thực hiện',
   'Hành động',
@@ -18,63 +13,42 @@ const AUDIT_TABLE_COLUMNS = [
   'Thao tác',
 ];
 
-/**
- * Class chuẩn cho nút thứ cấp (nền xanh nhạt `bg-soft-blue`, chữ đen `text-text-primary`).
- *
- * @type {string}
- */
 const SECONDARY_BUTTON_CLASS =
   'h-control-height px-5 rounded bg-soft-blue text-text-primary border border-border-strong hover:bg-primary-blue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-navy font-body text-body-strong inline-flex items-center justify-center gap-2 transition-colors duration-state-change cursor-pointer';
 
-/**
- * Class chuẩn cho nút chính (`Áp dụng lọc`).
- *
- * @type {string}
- */
 const PRIMARY_BUTTON_CLASS =
   'h-control-height px-5 rounded bg-primary-blue hover:bg-primary-blue-hover text-on-primary-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-navy font-body text-body-strong inline-flex items-center justify-center gap-2 transition-colors duration-state-change cursor-pointer';
 
 /**
- * Danh sách lựa chọn bộ lọc Hành động phổ biến trong hệ thống.
+ * Danh sách lựa chọn bộ lọc Hành động khớp với giá trị Backend lưu trong `audit_logs.action`.
  *
  * @type {Array<{ value: string, label: string }>}
  */
 const ACTION_FILTER_OPTIONS = [
   { value: '', label: 'Tất cả hành động' },
-  { value: 'LOGIN_SUCCESS', label: 'Đăng nhập thành công (LOGIN_SUCCESS)' },
-  { value: 'LOGIN_FAILED', label: 'Đăng nhập thất bại (LOGIN_FAILED)' },
-  { value: 'USER_CREATE', label: 'Tạo tài khoản (USER_CREATE)' },
-  { value: 'USER_UPDATE', label: 'Cập nhật tài khoản (USER_UPDATE)' },
-  { value: 'USER_STATUS_CHANGE', label: 'Đổi trạng thái tài khoản (USER_STATUS_CHANGE)' },
-  { value: 'CLASS_CREATE', label: 'Tạo lớp học (CLASS_CREATE)' },
-  { value: 'STUDENT_CREATE', label: 'Tạo học sinh (STUDENT_CREATE)' },
-  { value: 'PARENT_STUDENT_LINK', label: 'Liên kết phụ huynh - học sinh' },
-  { value: 'TEACHING_ASSIGNMENT_CREATE', label: 'Phân công giảng dạy' },
-  { value: 'ANNOUNCEMENT_CREATE', label: 'Đăng thông báo lớp (ANNOUNCEMENT_CREATE)' },
+  { value: 'CREATE', label: 'Tạo mới (CREATE)' },
+  { value: 'UPDATE', label: 'Cập nhật (UPDATE)' },
+  { value: 'DELETE', label: 'Xóa / Gỡ (DELETE)' },
 ];
 
 /**
- * Danh sách lựa chọn bộ lọc Đối tượng tác động.
+ * Danh sách lựa chọn bộ lọc Đối tượng khớp với tên bảng `audit_logs.entity_type` từ Backend.
  *
  * @type {Array<{ value: string, label: string }>}
  */
 const ENTITY_TYPE_FILTER_OPTIONS = [
   { value: '', label: 'Tất cả đối tượng' },
-  { value: 'USER', label: 'Tài khoản (USER)' },
-  { value: 'CLASS', label: 'Lớp học (CLASS)' },
-  { value: 'STUDENT', label: 'Học sinh (STUDENT)' },
-  { value: 'PARENT_STUDENT', label: 'Liên kết phụ huynh (PARENT_STUDENT)' },
-  { value: 'TEACHING_ASSIGNMENT', label: 'Phân công giảng dạy (TEACHING_ASSIGNMENT)' },
-  { value: 'ANNOUNCEMENT', label: 'Thông báo lớp (ANNOUNCEMENT)' },
-  { value: 'LEAVE_REQUEST', label: 'Đơn xin nghỉ (LEAVE_REQUEST)' },
+  { value: 'users', label: 'Tài khoản (users)' },
+  { value: 'classes', label: 'Lớp học (classes)' },
+  { value: 'students', label: 'Học sinh (students)' },
+  { value: 'parent_students', label: 'Liên kết phụ huynh (parent_students)' },
+  { value: 'teaching_assignments', label: 'Phân công giảng dạy (teaching_assignments)' },
+  { value: 'grades', label: 'Điểm số (grades)' },
+  { value: 'attendances', label: 'Điểm danh (attendances)' },
+  { value: 'announcements', label: 'Thông báo lớp (announcements)' },
+  { value: 'leave_requests', label: 'Đơn xin nghỉ (leave_requests)' },
 ];
 
-/**
- * Giao diện thuần cho màn hình `A-07 · Nhật ký kiểm toán` (Quản trị viên).
- *
- * @param {object} props Props từ `AdminAuditLogsPage`.
- * @returns {import('react').JSX.Element} Nội dung chính bên trong `<main>` của `AdminLayout`.
- */
 export default function AdminAuditLogsView({
   draftFilters,
   hasActiveFilters = false,
@@ -90,9 +64,7 @@ export default function AdminAuditLogsView({
   onCloseDetail,
 }) {
   useEffect(() => {
-    if (!selectedLog) {
-      return undefined;
-    }
+    if (!selectedLog) return undefined;
 
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
@@ -123,14 +95,14 @@ export default function AdminAuditLogsView({
       {/* Thanh bộ lọc nhật ký */}
       <section
         aria-label="Bộ lọc nhật ký hệ thống"
-        className="bg-surface border border-border rounded-md p-5 flex flex-col gap-4"
+        className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-4"
       >
         <form
           onSubmit={onApplyFilters}
           className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"
         >
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-body-md text-text-secondary">Hành động</span>
+            <span className="font-label text-label-md text-text-secondary">Hành động</span>
             <select
               value={draftFilters.action}
               onChange={(event) => onChangeDraftFilter?.('action', event.target.value)}
@@ -145,7 +117,7 @@ export default function AdminAuditLogsView({
           </label>
 
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-body-strong text-text-secondary">Đối tượng</span>
+            <span className="font-label text-label-md text-text-secondary">Đối tượng</span>
             <select
               value={draftFilters.entityType}
               onChange={(event) => onChangeDraftFilter?.('entityType', event.target.value)}
@@ -160,7 +132,7 @@ export default function AdminAuditLogsView({
           </label>
 
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-body-md text-text-secondary">Từ ngày</span>
+            <span className="font-label text-label-md text-text-secondary">Từ ngày</span>
             <input
               type="date"
               value={draftFilters.from}
@@ -170,7 +142,7 @@ export default function AdminAuditLogsView({
           </label>
 
           <label className="flex flex-col gap-1.5">
-            <span className="font-label text-body-md text-text-secondary">Đến ngày</span>
+            <span className="font-label text-label-md text-text-secondary">Đến ngày</span>
             <input
               type="date"
               value={draftFilters.to}
@@ -243,7 +215,7 @@ export default function AdminAuditLogsView({
         ) : (
           <section
             aria-label="Bảng nhật ký hệ thống"
-            className="bg-surface border border-border rounded-md p-6 flex flex-col gap-5"
+            className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-5"
           >
             <div className="border border-border-strong rounded-md overflow-x-auto bg-surface">
               <table className="w-full text-left border-collapse">
@@ -254,7 +226,7 @@ export default function AdminAuditLogsView({
                         key={col}
                         scope="col"
                         className={`${idx === 0 ? 'md:sticky md:left-0 md:z-10 bg-soft-blue ' : ''
-                          }px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap`}
+                          }px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap`}
                       >
                         {col}
                       </th>
@@ -270,7 +242,7 @@ export default function AdminAuditLogsView({
                         key={log.id}
                         className="group hover:bg-soft-blue/30 transition-colors duration-state-change"
                       >
-                        <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 whitespace-nowrap transition-colors duration-state-change">
+                        <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-3 py-2.5 sm:px-5 sm:py-3.5 whitespace-nowrap transition-colors duration-state-change">
                           <div className="flex flex-col">
                             <span className="font-body text-body-strong text-text-primary">
                               {actor.primary}
@@ -283,23 +255,23 @@ export default function AdminAuditLogsView({
                           </div>
                         </td>
 
-                        <td className="px-5 py-3.5 whitespace-nowrap font-body text-body-md text-text-primary">
+                        <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 whitespace-nowrap font-body text-body-md text-text-primary">
                           {log.action}
                         </td>
 
-                        <td className="px-5 py-3.5 whitespace-nowrap font-body text-body-md text-text-primary">
+                        <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 whitespace-nowrap font-body text-body-md text-text-primary">
                           {log.entityType || '—'}
                         </td>
 
-                        <td className="px-5 py-3.5 whitespace-nowrap font-body text-body-md tabular-nums text-text-primary">
+                        <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 whitespace-nowrap font-body text-body-md tabular-nums text-text-primary">
                           {log.entityId != null && log.entityId !== '' ? String(log.entityId) : '—'}
                         </td>
 
-                        <td className="px-5 py-3.5 whitespace-nowrap font-body text-body-md tabular-nums text-text-secondary">
+                        <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 whitespace-nowrap font-body text-body-md tabular-nums text-text-secondary">
                           {formatUtcToVietnamDateTime(log.createdAt)}
                         </td>
 
-                        <td className="px-5 py-3.5 whitespace-nowrap">
+                        <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => onOpenDetail?.(log)}
@@ -319,9 +291,10 @@ export default function AdminAuditLogsView({
       </div>
 
       {/* Modal Chi tiết nhật ký (A-07-DETAIL) */}
+      {/* Modal Chi tiết nhật ký (A-07-DETAIL) */}
       {selectedLog && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-text-primary/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-text-primary/50 p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="log-detail-title"
@@ -331,20 +304,21 @@ export default function AdminAuditLogsView({
             }
           }}
         >
-          <div className="bg-surface border border-border-strong rounded-md w-full max-w-2xl p-6 shadow-xl flex flex-col gap-5 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-4 pb-3 border-b border-border">
-              <div className="flex items-center gap-3">
+          <div className="bg-surface border border-border-strong rounded-lg sm:rounded-md w-full max-w-3xl shadow-xl flex flex-col max-h-[85vh] overflow-hidden">
+            {/* Header cố định */}
+            <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 sm:pt-6 sm:pb-4 border-b border-border shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-full bg-soft-blue text-on-soft-blue border border-border-strong flex items-center justify-center shrink-0">
                   <History className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col gap-0.5 min-w-0">
                   <h2
                     id="log-detail-title"
-                    className="font-headline text-headline-md text-text-primary"
+                    className="font-headline text-headline-md text-text-primary truncate"
                   >
                     Chi tiết nhật ký
                   </h2>
-                  <span className="font-body text-body-md tabular-nums text-text-secondary">
+                  <span className="font-body text-body-md tabular-nums text-text-secondary truncate">
                     {`${selectedEntityId !== '—' ? selectedEntityId : `#${selectedLog.id}`} · ${formatUtcToVietnamDateTime(selectedLog.createdAt)}`}
                   </span>
                 </div>
@@ -360,76 +334,80 @@ export default function AdminAuditLogsView({
               </button>
             </div>
 
-            {/* Event Metadata */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-background border border-border rounded p-3.5">
-              <div className="flex flex-col gap-0.5">
-                <span className="font-label text-body-md text-text-secondary">
-                  Người thực hiện
-                </span>
-                <span className="font-body text-body-strong text-text-primary">
-                  {selectedActor.primary}
-                </span>
+            {/* Nội dung cuộn riêng */}
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 flex flex-col gap-5">
+              {/* Metadata: Mobile 1 cột · Tablet 2 cột · Laptop/Desktop 4 cột co giãn theo độ rộng chữ */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.7fr)_minmax(0,0.7fr)] gap-4 bg-background border border-border rounded p-3.5 sm:p-4">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-label text-label-sm text-text-secondary">
+                    Người thực hiện
+                  </span>
+                  <span className="font-body text-body-strong text-text-primary break-words">
+                    {selectedActor.primary}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-label text-label-sm text-text-secondary">Hành động</span>
+                  <span className="font-body text-body-md text-text-primary break-words">
+                    {selectedLog.action}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-label text-label-sm text-text-secondary">Đối tượng</span>
+                  <span className="font-body text-body-md text-text-primary break-words">
+                    {selectedLog.entityType || '—'}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="font-label text-label-sm text-text-secondary">ID đối tượng</span>
+                  <span className="font-body text-body-md tabular-nums text-text-primary">
+                    {selectedEntityId}
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="font-label text-body-md text-text-secondary">Hành động</span>
-                <span className="font-body text-body-md text-text-primary">
-                  {selectedLog.action}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="font-label text-body-md text-text-secondary">Đối tượng</span>
-                <span className="font-body text-body-md text-text-primary">
-                  {selectedLog.entityType || '—'}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <span className="font-label text-body-md text-text-secondary">ID đối tượng</span>
-                <span className="font-body text-body-md tabular-nums text-text-primary">
-                  {selectedEntityId}
-                </span>
+
+              {/* Old vs New Values Diff */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex flex-col gap-2 min-w-0">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-label text-label-md text-text-primary">
+                      Giá trị cũ (oldValue)
+                    </span>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-background text-text-secondary border border-border font-label text-label-sm whitespace-nowrap shrink-0">
+                      Trước thay đổi
+                    </span>
+                  </div>
+                  <div className="bg-background border border-border rounded p-3.5 font-body text-body-md text-text-secondary flex flex-col gap-1.5 min-h-[96px] break-all">
+                    {diffData.oldLines.length > 0 ? (
+                      diffData.oldLines.map((line, index) => <div key={index}>{line}</div>)
+                    ) : (
+                      <div>Không có dữ liệu trước thay đổi</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 min-w-0">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-label text-label-md text-text-primary">
+                      Giá trị mới (newValue)
+                    </span>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-info-soft text-on-info-soft border border-info/30 font-label text-label-sm whitespace-nowrap shrink-0">
+                      Sau thay đổi
+                    </span>
+                  </div>
+                  <div className="bg-info-soft border border-info/30 rounded p-3.5 font-body text-body-md text-on-info-soft flex flex-col gap-1.5 min-h-[96px] break-all">
+                    {diffData.newLines.length > 0 ? (
+                      diffData.newLines.map((line, index) => <div key={index}>{line}</div>)
+                    ) : (
+                      <div>Không có dữ liệu chi tiết</div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Old vs New Values Diff */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-label-md text-text-primary">
-                    Giá trị cũ (oldValue)
-                  </span>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-background text-text-secondary border border-border font-label text-body-md">
-                    Trước thay đổi
-                  </span>
-                </div>
-                <div className="bg-background border border-border rounded p-3.5 font-body text-body-md text-text-secondary flex flex-col gap-1.5 min-h-[96px] break-words">
-                  {diffData.oldLines.length > 0 ? (
-                    diffData.oldLines.map((line, index) => <div key={index}>{line}</div>)
-                  ) : (
-                    <div>Không có dữ liệu trước thay đổi</div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-label-md text-text-primary">
-                    Giá trị mới (newValue)
-                  </span>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-info-soft text-on-info-soft border border-info/30 font-label text-body-md">
-                    Sau thay đổi
-                  </span>
-                </div>
-                <div className="bg-info-soft border border-info/30 rounded p-3.5 font-body text-body-md text-on-info-soft flex flex-col gap-1.5 min-h-[96px] break-words">
-                  {diffData.newLines.length > 0 ? (
-                    diffData.newLines.map((line, index) => <div key={index}>{line}</div>)
-                  ) : (
-                    <div>Không có dữ liệu chi tiết</div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-border">
+            {/* Footer cố định */}
+            <div className="flex items-center justify-end gap-3 px-4 py-3.5 sm:px-6 sm:py-4 border-t border-border shrink-0">
               <button
                 type="button"
                 onClick={onCloseDetail}

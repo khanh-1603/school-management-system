@@ -1,17 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, AlertTriangle, Info, Link2, Unlink, X } from 'lucide-react';
+import SearchableSelect from '../../../components/SearchableSelect';
 import UnsavedChangesModal from '../../../components/UnsavedChangesModal';
 
 const SECONDARY_BTN =
-    'h-control-height px-5 rounded bg-soft-blue text-text-primary border border-border-strong hover:bg-primary-blue/15 font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50';
+    'h-control-height px-5 rounded bg-soft-blue text-text-primary border border-border-strong hover:bg-blue-100 font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50';
 
-/**
- * Modal Tạo liên kết (`A-05-CREATE` kèm trạng thái trùng `S-409-LINK`)
- * và Modal Xác nhận gỡ liên kết (`A-05-REMOVE`).
- *
- * @param {object} props Props điều khiển modal từ `AdminParentLinksView`.
- * @returns {import('react').JSX.Element | null} Modal tương ứng hoặc `null`.
- */
 export default function AdminParentLinkModals({
     activeModal,
     selectedLink,
@@ -26,7 +20,7 @@ export default function AdminParentLinkModals({
 }) {
     const [parentId, setParentId] = useState('');
     const [studentId, setStudentId] = useState('');
-    const [relationship, setRelationship] = useState('Phụ huynh');
+    const [relationship, setRelationship] = useState('PARENT');
     const [fieldErrors, setFieldErrors] = useState({});
     const [conflictDetails, setConflictDetails] = useState(null);
     const [formError, setFormError] = useState('');
@@ -43,13 +37,36 @@ export default function AdminParentLinkModals({
         if (activeModal === 'create') {
             setParentId(defaultParentId ? String(defaultParentId) : '');
             setStudentId(defaultStudentId ? String(defaultStudentId) : '');
-            setRelationship('Phụ huynh');
+            setRelationship('PARENT');
         }
     }, [activeModal, defaultParentId, defaultStudentId]);
 
-    const activeParents = useMemo(
-        () => (parents || []).filter((p) => p?.isActive !== false),
+    const parentOptions = useMemo(
+        () =>
+            (parents || [])
+                .filter((p) => p?.isActive !== false)
+                .map((p) => ({
+                    value: String(p.id),
+                    label: p.fullName,
+                    sublabel: p.email || '',
+                })),
         [parents]
+    );
+
+    const studentOptions = useMemo(
+        () =>
+            (students || []).map((s) => {
+                const clsLabel = s.className || s.classCode;
+                const sublabel = [s.studentCode, clsLabel ? `(${clsLabel})` : '']
+                    .filter(Boolean)
+                    .join(' ');
+                return {
+                    value: String(s.id),
+                    label: s.fullName,
+                    sublabel,
+                };
+            }),
+        [students]
     );
 
     const isDirty = useMemo(() => {
@@ -57,7 +74,7 @@ export default function AdminParentLinkModals({
         return Boolean(
             (parentId && parentId !== String(defaultParentId || '')) ||
             (studentId && studentId !== String(defaultStudentId || '')) ||
-            relationship !== 'Phụ huynh'
+            relationship !== 'PARENT'
         );
     }, [isCreate, parentId, studentId, relationship, defaultParentId, defaultStudentId]);
 
@@ -116,13 +133,12 @@ export default function AdminParentLinkModals({
             >
                 {isCreate && (
                     <div className="bg-surface border border-border-strong rounded-lg sm:rounded-md w-full max-w-lg p-6 shadow-xl flex flex-col gap-5 max-h-[85vh] overflow-y-auto">
-                        {/* Header A-05-CREATE / S-409-LINK */}
                         <div className="flex items-start justify-between gap-4 pb-3 border-b border-border">
                             <div className="flex items-center gap-3">
                                 <div
                                     className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${hasConflict
-                                        ? 'bg-danger-soft text-on-danger-soft border border-danger/30'
-                                        : 'bg-soft-blue text-on-soft-blue border border-border-strong'
+                                            ? 'bg-danger-soft text-on-danger-soft border border-danger/30'
+                                            : 'bg-soft-blue text-on-soft-blue border border-border-strong'
                                         }`}
                                 >
                                     {hasConflict ? (
@@ -157,7 +173,6 @@ export default function AdminParentLinkModals({
                             </button>
                         </div>
 
-                        {/* Banner lỗi S-409-LINK hiển thị ngay phía trên form */}
                         {hasConflict && (
                             <div
                                 role="alert"
@@ -168,10 +183,7 @@ export default function AdminParentLinkModals({
                                     <div className="font-body text-body-strong">
                                         Liên kết đã tồn tại (409 Conflict)
                                     </div>
-                                    <div className="font-body text-body-md">
-                                        {`Phụ huynh ${conflictDetails.parentName} đã được liên kết với học sinh ${conflictDetails.studentName}${conflictDetails.studentCode ? ` (${conflictDetails.studentCode})` : ''
-                                            }. Vui lòng chọn phụ huynh hoặc học sinh khác.`}
-                                    </div>
+                                    <div className="font-body text-body-md">{conflictDetails.message}</div>
                                 </div>
                             </div>
                         )}
@@ -186,72 +198,49 @@ export default function AdminParentLinkModals({
                         )}
 
                         <form onSubmit={handleCreateSubmit} noValidate className="flex flex-col gap-4">
-                            <label className="flex flex-col gap-1.5">
+                            <div className="flex flex-col gap-1.5">
                                 <span className="font-label text-label-md text-text-primary">Phụ huynh *</span>
-                                <select
+                                <SearchableSelect
+                                    options={parentOptions}
                                     value={parentId}
-                                    aria-invalid={hasConflict || Boolean(fieldErrors.parentId) ? 'true' : undefined}
-                                    onChange={(e) => {
-                                        setParentId(e.target.value);
+                                    placeholder="-- Chọn tài khoản phụ huynh --"
+                                    searchPlaceholder="Gõ tên hoặc email phụ huynh..."
+                                    hasError={hasConflict || Boolean(fieldErrors.parentId)}
+                                    ariaInvalid={hasConflict || Boolean(fieldErrors.parentId) ? 'true' : undefined}
+                                    onChange={(nextVal) => {
+                                        setParentId(nextVal);
                                         setFieldErrors((p) => ({ ...p, parentId: '' }));
                                         if (hasConflict) setConflictDetails(null);
                                     }}
-                                    className={`h-control-height px-3.5 rounded bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden outline-none cursor-pointer ${hasConflict || fieldErrors.parentId
-                                        ? 'border-2 border-danger focus:border-danger'
-                                        : 'border border-border-strong focus:border-2 focus:border-primary-navy'
-                                        }`}
-                                >
-                                    <option value="">-- Chọn tài khoản phụ huynh --</option>
-                                    {activeParents.map((p) => (
-                                        <option key={p.id} value={String(p.id)}>
-                                            {p.email ? `${p.fullName} · ${p.email}` : p.fullName}
-                                        </option>
-                                    ))}
-                                </select>
+                                />
                                 {fieldErrors.parentId && (
                                     <span className="font-label text-label-sm text-danger-strong">
                                         {fieldErrors.parentId}
                                     </span>
                                 )}
-                            </label>
+                            </div>
 
-                            <label className="flex flex-col gap-1.5">
+                            <div className="flex flex-col gap-1.5">
                                 <span className="font-label text-label-md text-text-primary">Học sinh *</span>
-                                <select
+                                <SearchableSelect
+                                    options={studentOptions}
                                     value={studentId}
-                                    aria-invalid={hasConflict || Boolean(fieldErrors.studentId) ? 'true' : undefined}
-                                    onChange={(e) => {
-                                        setStudentId(e.target.value);
+                                    placeholder="-- Chọn hồ sơ học sinh --"
+                                    searchPlaceholder="Gõ tên, mã HS hoặc tên lớp..."
+                                    hasError={hasConflict || Boolean(fieldErrors.studentId)}
+                                    ariaInvalid={hasConflict || Boolean(fieldErrors.studentId) ? 'true' : undefined}
+                                    onChange={(nextVal) => {
+                                        setStudentId(nextVal);
                                         setFieldErrors((p) => ({ ...p, studentId: '' }));
                                         if (hasConflict) setConflictDetails(null);
                                     }}
-                                    className={`h-control-height px-3.5 rounded bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden outline-none cursor-pointer ${hasConflict || fieldErrors.studentId
-                                        ? 'border-2 border-danger focus:border-danger'
-                                        : 'border border-border-strong focus:border-2 focus:border-primary-navy'
-                                        }`}
-                                >
-                                    <option value="">-- Chọn hồ sơ học sinh --</option>
-                                    {students.map((s) => {
-                                        const clsLabel = s.className || s.classCode;
-                                        const suffix = [
-                                            s.studentCode,
-                                            clsLabel ? `(${clsLabel})` : '',
-                                        ]
-                                            .filter(Boolean)
-                                            .join(' ');
-                                        return (
-                                            <option key={s.id} value={String(s.id)}>
-                                                {suffix ? `${s.fullName} · ${suffix}` : s.fullName}
-                                            </option>
-                                        );
-                                    })}
-                                </select>
+                                />
                                 {fieldErrors.studentId && (
                                     <span className="font-label text-label-sm text-danger-strong">
                                         {fieldErrors.studentId}
                                     </span>
                                 )}
-                            </label>
+                            </div>
 
                             <label className="flex flex-col gap-1.5">
                                 <span className="font-label text-label-md text-text-primary">Quan hệ *</span>
@@ -260,12 +249,11 @@ export default function AdminParentLinkModals({
                                     onChange={(e) => setRelationship(e.target.value)}
                                     className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy focus:ring-0 outline-none cursor-pointer"
                                 >
-                                    <option value="Phụ huynh">Phụ huynh</option>
-                                    <option value="Người giám hộ">Người giám hộ</option>
+                                    <option value="PARENT">Phụ huynh</option>
+                                    <option value="GUARDIAN">Người giám hộ</option>
                                 </select>
                             </label>
 
-                            {/* Callout mặc định khi chưa có lỗi 409 */}
                             {!hasConflict && (
                                 <div
                                     role="alert"
@@ -291,7 +279,7 @@ export default function AdminParentLinkModals({
                                 <button
                                     type="submit"
                                     disabled={isSubmitting || hasConflict}
-                                    className="h-control-height px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="h-control-height px-5 rounded bg-primary-blue text-white hover:bg-blue-700 font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {isSubmitting ? 'Đang lưu...' : 'Lưu liên kết'}
                                 </button>
@@ -302,7 +290,6 @@ export default function AdminParentLinkModals({
 
                 {isRemove && (
                     <div className="bg-surface border border-border-strong rounded-lg sm:rounded-md w-full max-w-lg p-6 shadow-xl flex flex-col gap-5 max-h-[85vh] overflow-y-auto">
-                        {/* Header A-05-REMOVE */}
                         <div className="flex items-start justify-between gap-4 pb-3 border-b border-border">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-full bg-danger-soft text-on-danger-soft border border-danger/30 flex items-center justify-center shrink-0">
@@ -341,7 +328,6 @@ export default function AdminParentLinkModals({
                             </div>
                         )}
 
-                        {/* Hộp tóm tắt 2 cột */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-background border border-border rounded p-3.5">
                             <div className="flex flex-col gap-0.5">
                                 <span className="font-label text-label-sm text-text-secondary">Phụ huynh</span>
@@ -365,7 +351,6 @@ export default function AdminParentLinkModals({
                             </div>
                         </div>
 
-                        {/* Cảnh báo tác động */}
                         <div
                             role="alert"
                             className="flex items-start gap-3 px-4 py-3 rounded bg-danger-soft border border-danger/30 text-on-danger-soft"
@@ -390,7 +375,7 @@ export default function AdminParentLinkModals({
                                 type="button"
                                 disabled={isSubmitting}
                                 onClick={() => onConfirmRemove({ setFormError })}
-                                className="h-control-height px-5 rounded bg-danger-strong text-on-danger-strong hover:bg-danger font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50"
+                                className="h-control-height px-5 rounded bg-red-600 text-white hover:bg-red-700 font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50"
                             >
                                 {isSubmitting ? 'Đang gỡ...' : 'Xác nhận gỡ liên kết'}
                             </button>

@@ -72,7 +72,7 @@ export default function AdminUsersView({
                 </div>
             )}
 
-            <section className="bg-surface border border-border rounded-md p-6 flex flex-col gap-5">
+            <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-wrap lg:items-end justify-between gap-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-4 flex-1">
                         <label className="flex flex-col gap-1.5 lg:w-80">
@@ -135,12 +135,12 @@ export default function AdminUsersView({
                             <table className="w-full text-left border-collapse">
                                 <thead className="bg-soft-blue border-b border-border-strong">
                                     <tr>
-                                        <th className="md:sticky md:left-0 md:z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary">
+                                        <th className="md:sticky md:left-0 md:z-10 bg-soft-blue px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary">
                                             Họ và tên / Email
                                         </th>
-                                        <th className="px-5 py-3.5 font-title text-title-md text-text-primary">Vai trò</th>
-                                        <th className="px-5 py-3.5 font-title text-title-md text-text-primary">Hoạt động</th>
-                                        <th className="px-5 py-3.5 font-title text-title-md text-text-primary text-right">Thao tác</th>
+                                        <th className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary">Vai trò</th>
+                                        <th className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary">Hoạt động</th>
+                                        <th className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary text-right">Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
@@ -148,16 +148,16 @@ export default function AdminUsersView({
                                         const locked = isUserLocked(item);
                                         return (
                                             <tr key={item.id} className="group hover:bg-background transition-colors">
-                                                <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 transition-colors">
+                                                <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-3 py-2.5 sm:px-5 sm:py-3.5 transition-colors">
                                                     <div className="font-body text-body-strong text-text-primary">{item.fullName}</div>
                                                     <div className="font-body text-body-md text-text-secondary tabular-nums">
                                                         {item.email}
                                                     </div>
                                                 </td>
-                                                <td className="px-5 py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
+                                                <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
                                                     {ROLE_LABELS[item.role] || item.role}
                                                 </td>
-                                                <td className="px-5 py-3.5 whitespace-nowrap">
+                                                <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 whitespace-nowrap">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         {item.isActive ? (
                                                             <span className="inline-flex items-center px-3 py-1 rounded-full bg-success-soft text-on-success-soft border border-success/25 font-label text-label-sm">
@@ -175,7 +175,7 @@ export default function AdminUsersView({
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                                                <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 text-right whitespace-nowrap">
                                                     <button
                                                         type="button"
                                                         onClick={() => onOpenManage(item)}

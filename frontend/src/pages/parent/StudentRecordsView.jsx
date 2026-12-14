@@ -18,7 +18,7 @@ export function StudentRecordsView({
   Timetable,
 }) {
   return (
-    <section className="min-w-0 bg-surface border border-border rounded-xl p-4 md:p-6">
+    <section className="min-w-0 bg-surface border border-border rounded-xl p-3.5 sm:p-6">
       <h2 className="text-headline-md font-semibold mb-3">{view === "grades" ? "Kết quả học tập" : "Lịch học trong học kỳ"}</h2>
       <form
         className="flex flex-wrap gap-4 items-end"

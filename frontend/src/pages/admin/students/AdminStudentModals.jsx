@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
+import SearchableSelect from '../../../components/SearchableSelect';
 import UnsavedChangesModal from '../../../components/UnsavedChangesModal';
 
 const STUDENT_CODE_RE = /^[A-Za-z0-9]{4,20}$/;
@@ -111,6 +112,16 @@ export default function AdminStudentModals({
             setClassId(student.classId != null ? String(student.classId) : '');
         }
     }, [activeModal, student, defaultClassId]);
+
+    const classOptions = useMemo(
+        () =>
+            (classes || []).map((cls) => ({
+                value: String(cls.id),
+                label: cls.name,
+                sublabel: cls.classCode ?? cls.code ?? '',
+            })),
+        [classes]
+    );
 
     const isDirty = useMemo(() => {
         if (activeModal === 'create') {
@@ -321,37 +332,28 @@ export default function AdminStudentModals({
                             )}
                         </label>
 
-                        <label className="flex flex-col gap-1.5">
+                        <div className="flex flex-col gap-1.5">
                             <span className="font-label text-label-md text-text-primary">Lớp *</span>
-                            <select
+                            <SearchableSelect
+                                options={classOptions}
                                 value={classId}
-                                onChange={(e) => {
-                                    const nextId = e.target.value;
+                                placeholder="-- Chọn lớp học --"
+                                hasError={Boolean(errors.classId)}
+                                ariaInvalid={errors.classId ? 'true' : undefined}
+                                onChange={(nextId) => {
                                     setClassId(nextId);
                                     setErrors((p) => ({
                                         ...p,
                                         classId: nextId ? '' : 'Vui lòng chọn lớp học.',
                                     }));
                                 }}
-                                className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy focus:ring-0 outline-none cursor-pointer"
-                            >
-                                <option value="">-- Chọn lớp học --</option>
-                                {classes.map((cls) => {
-                                    const code = cls.classCode ?? cls.code ?? '';
-                                    const label = code ? `${cls.name} · ${code}` : cls.name;
-                                    return (
-                                        <option key={cls.id} value={String(cls.id)}>
-                                            {label}
-                                        </option>
-                                    );
-                                })}
-                            </select>
+                            />
                             {errors.classId && (
                                 <span className="font-label text-label-sm text-danger-strong">
                                     {errors.classId}
                                 </span>
                             )}
-                        </label>
+                        </div>
 
                         <div
                             role="alert"

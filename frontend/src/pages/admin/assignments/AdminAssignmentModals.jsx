@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Info, UserCheck, UserMinus, X } from 'lucide-react';
+import SearchableSelect from '../../../components/SearchableSelect';
 import UnsavedChangesModal from '../../../components/UnsavedChangesModal';
 
 const SECONDARY_BTN =
-    'h-control-height px-5 rounded bg-soft-blue text-text-primary border border-border-strong hover:bg-primary-blue/15 font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50';
+    'h-control-height px-5 rounded bg-soft-blue text-text-primary border border-border-strong hover:bg-blue-100 font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50';
 
 export default function AdminAssignmentModals({
     activeModal,
@@ -42,9 +43,36 @@ export default function AdminAssignmentModals({
         }
     }, [activeModal, defaultTeacherId, defaultClassId]);
 
-    const activeTeachers = useMemo(
-        () => (teachers || []).filter((t) => t?.isActive !== false),
+    const teacherOptions = useMemo(
+        () =>
+            (teachers || [])
+                .filter((t) => t?.isActive !== false)
+                .map((t) => ({
+                    value: String(t.id),
+                    label: t.fullName,
+                    sublabel: t.email || '',
+                })),
         [teachers]
+    );
+
+    const classOptions = useMemo(
+        () =>
+            (classes || []).map((cls) => ({
+                value: String(cls.id),
+                label: cls.name,
+                sublabel: cls.classCode ?? cls.code ?? '',
+            })),
+        [classes]
+    );
+
+    const subjectOptions = useMemo(
+        () =>
+            (subjects || []).map((sub) => ({
+                value: String(sub.id),
+                label: sub.name,
+                sublabel: sub.code || '',
+            })),
+        [subjects]
     );
 
     const isDirty = useMemo(() => {
@@ -152,93 +180,68 @@ export default function AdminAssignmentModals({
                         )}
 
                         <form onSubmit={handleCreateSubmit} noValidate className="flex flex-col gap-4">
-                            <label className="flex flex-col gap-1.5">
+                            <div className="flex flex-col gap-1.5">
                                 <span className="font-label text-label-md text-text-primary">Giáo viên *</span>
-                                <select
+                                <SearchableSelect
+                                    options={teacherOptions}
                                     value={teacherId}
-                                    onChange={(e) => {
-                                        setTeacherId(e.target.value);
+                                    placeholder="-- Chọn giáo viên --"
+                                    hasError={Boolean(fieldErrors.teacherId)}
+                                    ariaInvalid={fieldErrors.teacherId ? 'true' : undefined}
+                                    onChange={(nextVal) => {
+                                        setTeacherId(nextVal);
                                         setFieldErrors((p) => ({ ...p, teacherId: '' }));
                                         clearConflictOnSelectionChange();
                                     }}
-                                    className={`h-control-height px-3.5 rounded bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden outline-none cursor-pointer ${fieldErrors.teacherId
-                                            ? 'border-2 border-danger focus:border-danger'
-                                            : 'border border-border-strong focus:border-2 focus:border-primary-navy'
-                                        }`}
-                                >
-                                    <option value="">-- Chọn giáo viên --</option>
-                                    {activeTeachers.map((t) => (
-                                        <option key={t.id} value={String(t.id)}>
-                                            {t.email ? `${t.fullName} · ${t.email}` : t.fullName}
-                                        </option>
-                                    ))}
-                                </select>
+                                />
                                 {fieldErrors.teacherId && (
-                                    <span className="font-label text-label-sm text-danger-strong">
+                                    <span className="font-label text-label-sm text-red-600">
                                         {fieldErrors.teacherId}
                                     </span>
                                 )}
-                            </label>
+                            </div>
 
-                            <label className="flex flex-col gap-1.5">
+                            <div className="flex flex-col gap-1.5">
                                 <span className="font-label text-label-md text-text-primary">Lớp *</span>
-                                <select
+                                <SearchableSelect
+                                    options={classOptions}
                                     value={classId}
-                                    onChange={(e) => {
-                                        setClassId(e.target.value);
+                                    placeholder="-- Chọn lớp học --"
+                                    hasError={Boolean(fieldErrors.classId)}
+                                    ariaInvalid={fieldErrors.classId ? 'true' : undefined}
+                                    onChange={(nextVal) => {
+                                        setClassId(nextVal);
                                         setFieldErrors((p) => ({ ...p, classId: '' }));
                                         clearConflictOnSelectionChange();
                                     }}
-                                    className={`h-control-height px-3.5 rounded bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden outline-none cursor-pointer ${fieldErrors.classId
-                                            ? 'border-2 border-danger focus:border-danger'
-                                            : 'border border-border-strong focus:border-2 focus:border-primary-navy'
-                                        }`}
-                                >
-                                    <option value="">-- Chọn lớp học --</option>
-                                    {classes.map((cls) => {
-                                        const code = cls.classCode ?? cls.code ?? '';
-                                        const label = code ? `${cls.name} · ${code}` : cls.name;
-                                        return (
-                                            <option key={cls.id} value={String(cls.id)}>
-                                                {label}
-                                            </option>
-                                        );
-                                    })}
-                                </select>
+                                />
                                 {fieldErrors.classId && (
-                                    <span className="font-label text-label-sm text-danger-strong">
+                                    <span className="font-label text-label-sm text-red-600">
                                         {fieldErrors.classId}
                                     </span>
                                 )}
-                            </label>
+                            </div>
 
-                            <label className="flex flex-col gap-1.5">
+                            <div className="flex flex-col gap-1.5">
                                 <span className="font-label text-label-md text-text-primary">Môn học *</span>
-                                <select
+                                <SearchableSelect
+                                    options={subjectOptions}
                                     value={subjectId}
-                                    onChange={(e) => {
-                                        setSubjectId(e.target.value);
+                                    placeholder="-- Chọn môn học --"
+                                    hasError={Boolean(fieldErrors.subjectId)}
+                                    ariaInvalid={fieldErrors.subjectId ? 'true' : undefined}
+                                    onChange={(nextVal) => {
+                                        setSubjectId(nextVal);
                                         setFieldErrors((p) => ({ ...p, subjectId: '' }));
                                         clearConflictOnSelectionChange();
                                     }}
-                                    className={`h-control-height px-3.5 rounded bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden outline-none cursor-pointer ${fieldErrors.subjectId
-                                            ? 'border-2 border-danger focus:border-danger'
-                                            : 'border border-border-strong focus:border-2 focus:border-primary-navy'
-                                        }`}
-                                >
-                                    <option value="">-- Chọn môn học --</option>
-                                    {subjects.map((sub) => (
-                                        <option key={sub.id} value={String(sub.id)}>
-                                            {sub.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                />
                                 {fieldErrors.subjectId && (
-                                    <span className="font-label text-label-sm text-danger-strong">
+                                    <span className="font-label text-label-sm text-red-600">
                                         {fieldErrors.subjectId}
                                     </span>
                                 )}
-                            </label>
+                            </div>
 
                             {/* Callout lỗi trùng 409 hoặc hướng dẫn mặc định */}
                             {conflictError ? (
@@ -274,7 +277,7 @@ export default function AdminAssignmentModals({
                                 <button
                                     type="submit"
                                     disabled={isSubmitting || Boolean(conflictError)}
-                                    className="h-control-height px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="h-control-height px-5 rounded bg-primary-blue text-white hover:bg-blue-700 font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {isSubmitting ? 'Đang lưu...' : 'Lưu phân công'}
                                 </button>
@@ -371,7 +374,7 @@ export default function AdminAssignmentModals({
                                 type="button"
                                 disabled={isSubmitting}
                                 onClick={() => onConfirmRemove({ setFormError })}
-                                className="h-control-height px-5 rounded bg-danger-strong text-on-danger-strong hover:bg-danger font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50"
+                                className="h-control-height px-5 rounded bg-red-600 text-white hover:bg-red-700 font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50"
                             >
                                 {isSubmitting ? 'Đang gỡ...' : 'Xác nhận gỡ phân công'}
                             </button>

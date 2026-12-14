@@ -1,4 +1,4 @@
-import { api } from './apiClient';
+import { api } from './api';
 
 /**
  * Lấy danh sách hồ sơ học sinh cho màn hình quản trị (`A-04`).

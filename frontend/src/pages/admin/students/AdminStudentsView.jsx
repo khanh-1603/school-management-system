@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { CheckCircle2, Search, UserPlus, X } from 'lucide-react';
+import SearchableSelect from '../../../components/SearchableSelect';
 import { EmptyStateScreen } from '../../../components/status';
 import AdminStudentModals from './AdminStudentModals';
 
@@ -31,6 +33,16 @@ export default function AdminStudentsView({
 }) {
     const hasFilters = Boolean(searchInput.trim() || classFilter);
 
+    const classOptions = useMemo(
+        () =>
+            classes.map((cls) => ({
+                value: String(cls.id),
+                label: cls.name,
+                sublabel: cls.classCode ?? cls.code ?? '',
+            })),
+        [classes]
+    );
+
     return (
         <div className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
@@ -60,7 +72,7 @@ export default function AdminStudentsView({
                 </div>
             )}
 
-            <section className="bg-surface border border-border rounded-md p-6 flex flex-col gap-5">
+            <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-5">
                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div className="flex flex-col sm:flex-row sm:items-end gap-4 flex-1">
                         <label className="flex flex-col gap-1.5 flex-1 sm:max-w-md">
@@ -77,25 +89,15 @@ export default function AdminStudentsView({
                             </div>
                         </label>
 
-                        <label className="flex flex-col gap-1.5 w-full sm:w-64">
+                        <div className="flex flex-col gap-1.5 w-full sm:w-64">
                             <span className="font-label text-label-md text-text-primary">Lớp</span>
-                            <select
+                            <SearchableSelect
+                                options={classOptions}
                                 value={classFilter}
-                                onChange={(e) => onClassFilterChange(e.target.value)}
-                                className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change cursor-pointer"
-                            >
-                                <option value="">Tất cả lớp</option>
-                                {classes.map((cls) => {
-                                    const code = cls.classCode ?? cls.code ?? '';
-                                    const label = code ? `${cls.name} · ${code}` : cls.name;
-                                    return (
-                                        <option key={cls.id} value={String(cls.id)}>
-                                            {label}
-                                        </option>
-                                    );
-                                })}
-                            </select>
-                        </label>
+                                onChange={onClassFilterChange}
+                                emptyOptionLabel="Tất cả lớp"
+                            />
+                        </div>
                     </div>
 
                     <button
@@ -135,31 +137,31 @@ export default function AdminStudentsView({
                                     <tr>
                                         <th
                                             scope="col"
-                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Mã học sinh
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Họ và tên
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Ngày sinh
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Lớp
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary text-center w-36 whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary text-center w-36 whitespace-nowrap"
                                         >
                                             Thao tác
                                         </th>
@@ -171,19 +173,19 @@ export default function AdminStudentsView({
                                             key={item.id}
                                             className="group hover:bg-background transition-colors duration-state-change"
                                         >
-                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap transition-colors duration-state-change">
+                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap transition-colors duration-state-change">
                                                 {item.studentCode}
                                             </td>
-                                            <td className="px-5 py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap">
                                                 {item.fullName}
                                             </td>
-                                            <td className="px-5 py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap">
                                                 {item.dobDisplay}
                                             </td>
-                                            <td className="px-5 py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap">
                                                 {item.classCode}
                                             </td>
-                                            <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 text-center whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     onClick={() => onOpenEdit(item)}

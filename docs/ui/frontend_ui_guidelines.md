@@ -1,9 +1,6 @@
-Dưới đây là bản **`frontend_ui_guidelines.md`** đã hợp nhất toàn bộ quy chuẩn gốc của nhóm với các kinh nghiệm thực chiến từ cụm `T-01`–`T-03` (tách hook dưới 200 dòng, chống nháy khi đổi filter, validate `onBlur`, chuẩn hóa `ids.js` và sửa lỗi gọi `api.*`), bạn chỉ cần copy đè thẳng vào file trong repo là cả nhóm và AI agent dùng chung được ngay:
-
-```markdown
 # Hướng dẫn chuẩn phát triển UI Frontend (`frontend_ui_guidelines.md`)
 
-Tài liệu này quy định kiến trúc thư mục, phân chia trách nhiệm, quy ước gọi API và quy chuẩn giao diện để các thành viên / AI agent triển khai đồng bộ các màn hình trong phân hệ `PARENT`, `TEACHER`, `ADMIN`.
+Tài liệu này quy định kiến trúc thư mục, phân chia trách nhiệm, quy ước gọi API và quy chuẩn giao diện (bao gồm responsive trên Mobile S `320px`, Tablet `768px` và Laptop) để các thành viên / AI agent triển khai đồng bộ các màn hình trong phân hệ `PARENT`, `TEACHER`, `ADMIN`.
 
 ---
 
@@ -13,8 +10,8 @@ Tài liệu này quy định kiến trúc thư mục, phân chia trách nhiệm,
    - Toàn bộ ứng dụng sau đăng nhập đã được bọc bởi `ParentLayout`, `TeacherLayout`, hoặc `AdminLayout`.
    - Các layout này đã chứa sẵn `SidebarMenu`, `AppHeader`, `AppFooter` và render trang con thông qua `<Outlet context={...} />`.
    - **Tuyệt đối không** tự tạo lại `<aside>`, `<header>`, `<footer>` hay thanh menu chuyển hướng bên trong các file màn hình (`src/pages/...`).
-2. **Không tự ý sửa component/layout dùng chung:**
-   - Các file trong `src/components/` (`SidebarMenu.jsx`, `AppHeader.jsx`, `AppFooter.jsx`, `UnsavedChangesModal.jsx`), `src/components/status/` và `src/layouts/` là thành phần dùng chung toàn dự án.
+2. **Không tự ý sửa component/layout dùng chung khi chưa thống nhất:**
+   - Các file trong `src/components/` (`SidebarMenu.jsx`, `AppHeader.jsx`, `AppFooter.jsx`, `UnsavedChangesModal.jsx`, `SearchableSelect.jsx`), `src/components/status/` và `src/layouts/` là thành phần dùng chung toàn dự án.
    - Nếu cần thay đổi cấu trúc hoặc giao diện của nhóm file này, **bắt buộc phải thống nhất với cả nhóm trước khi sửa**.
 
 ---
@@ -27,9 +24,10 @@ Mỗi màn hình đặt trong `src/pages/{role}/` (`parent`, `teacher`, `admin`)
 | :--- | :--- | :--- |
 | **Container (Điều phối)** | `{TenManHinh}Page.jsx` | - Nhận ngữ cảnh chung từ layout qua `useOutletContext()` và đồng bộ URL.<br>- Kết nối các hook dữ liệu/hành động và truyền props xuống `*View.jsx`.<br>- Không chứa mã JSX dàn trang phức tạp. |
 | **Presentational (UI thuần)** | `{TenManHinh}View.jsx` | - Nhận toàn bộ dữ liệu và callback qua `props`.<br>- Không gọi API trực tiếp.<br>- Xử lý hiển thị trạng thái loading, empty, error qua `src/components/status`. |
+| **Modal tách riêng (khi có CRUD)** | `{Feature}Modals.jsx` | - Tách riêng modal Tạo/Sửa/Xóa khỏi `*View.jsx` để giữ file gọn gàng, dễ bảo trì. |
 | **Hooks & Helpers (khi màn hình phức tạp)** | `src/pages/{role}/{feature}/`<br>`use{Feature}Data.js`<br>`use{Feature}Actions.js`<br>`{feature}Helpers.js` | - Khi `Page.jsx` vượt quá **~200 dòng**, tách riêng hook tải dữ liệu (`Data`), hook xử lý form/mutation (`Actions`) và hàm thuần túy (`Helpers`).<br>- **Không** tạo hook wrapper trung gian chỉ để bọc lại 1–2 hook con rồi gọi 1 dòng trong `Page.jsx`. |
 
-> **Phong cách code:** Dự án dùng React 19 + Vite + JavaScript thuần (không TypeScript) và **không viết JSDoc** trong các file frontend.
+> **Phong cách code:** Dự án dùng React 19 + Vite + JavaScript thuần (không TypeScript) và **không viết JSDoc** trong các file frontend mới.
 
 ---
 
@@ -65,11 +63,14 @@ Không bật màn hình skeleton toàn trang (`<LoadingStateScreen />`) mỗi l�
 
 ---
 
-## 5. Module Dùng Chung & Xử lý Lỗi Chuẩn
+## 5. Module & Component Dùng Chung
 
-### 5.1. Các module dùng chung đã có sẵn
+### 5.1. Danh sách module dùng chung đã có sẵn
 - **`src/layouts/useLayoutLogout.js`:** Hook trả về `{ isLoggingOut, handleLogout, handleSwitchAccount }` dùng chung cho cả 3 layout.
 - **`src/layouts/layoutErrorHandler.js`:** Hàm `handleLayoutFetchError(err, { signal, clearSession, setError, notFoundMessage })` xử lý lỗi fetch cấp layout.
+- **`src/components/SearchableSelect.jsx`:** Dropdown cho phép gõ tìm kiếm không dấu trực tiếp bên trong ô chọn (`options = [{ value, label, sublabel, searchText? }]`, `value`, `onChange`, `placeholder`, `emptyOptionLabel`, `hasError`, `disabled`).
+  - Hỗ trợ phím `↑`, `↓`, `Enter`, `Esc` và nút xóa nhanh `×` bên phải (xóa sạch lựa chọn và tự động `blur()` để không kẹt dấu nháy `|`).
+  - **Hành vi chuẩn trên điện thoại (Touch):** Chạm lần 1 mở danh sách, hiện icon kính lúp + gợi ý `"Chạm để gõ tìm kiếm..."` mà chưa bật bàn phím che màn hình; chạm lần 2 vào ô mới bật bàn phím để nhập.
 - **`src/components/UnsavedChangesModal.jsx`:** Modal xác nhận rời ngữ cảnh khi có dữ liệu chưa lưu (`isOpen`, `title`, `description`, `continueLabel`, `discardLabel`, `onContinue`, `onDiscard`, hỗ trợ phím `Esc` và click nền).
 - **`src/utils/assignmentUtils.js`:** Hàm `groupAssignmentsByClass(items)` gộp danh sách phân công `(lớp, môn)` phẳng theo `classId`.
 - **`src/constants/academicConstants.js`:** Chứa `SCORE_TYPES`, `TERMS` (`['HK1', 'HK2']`).
@@ -95,14 +96,30 @@ import {
 | Lỗi mạng hoặc `500 INTERNAL_ERROR` | `<NetworkErrorScreen ... />` (khi tải trang)<br>
 
 <br>hoặc Banner lỗi (khi submit) | Khi lỗi lúc lưu/gửi form, **giữ nguyên dữ liệu người dùng đã nhập** và hiện thông báo lỗi rõ ràng. |
-| Lỗi `400 VALIDATION_ERROR` / `409 CONFLICT` | Hiển thị lỗi tại form / ô nhập liệu | Giữ nguyên dữ liệu nháp; với `409`, tải lại trạng thái mới nhất sau khi báo lỗi. |
+| Lỗi `400 VALIDATION_ERROR` / `409 CONFLICT` | Hiển thị lỗi tại form / ô nhập liệu | Giữ nguyên dữ liệu nháp; với `409`, hiển thị khung cảnh báo rõ nguyên nhân trùng dữ liệu. |
 | Lỗi `401 UNAUTHENTICATED` | Gọi `clearSession()` từ `AuthContext` | Đưa người dùng về `/login` và xóa dữ liệu phiên cũ. |
 
 ---
 
-## 6. Quy chuẩn Giao diện, Bảng, Dropdown & Form
+## 6. Quy chuẩn Theme (`index.css`), Padding & Responsive Mobile-First
 
-### 6.1. Nút bấm & Banner phản hồi
+### 6.1. Token & Cỡ chữ Responsive trong `src/index.css`
+
+* **Màu cảnh báo đậm:** Đã khai báo `--color-danger-strong: #DC2626` trong `@theme` để dùng cho `text-danger-strong`, `border-danger-strong`.
+* **Chiều cao control (`h-control-height`):** Tự động co giãn theo màn hình — **`38px`** trên điện thoại (`< 640px`) và **`44px`** từ Tablet/Laptop (`>= 640px`).
+* **Cỡ chữ Typography (`@layer utilities`):** Đã chia sẵn 3 mốc (`< 375px` Mobile S, `375px–639px` Mobile M/L, `>= 640px` Tablet/Laptop). Chỉ cần dùng đúng các class chuẩn (`text-headline-lg`, `text-headline-md`, `text-title-md`, `text-body-md`, `text-body-strong`, `text-label-md`, `text-label-sm`), không tự ghi đè cỡ chữ `px` lẻ trên mobile.
+
+### 6.2. Quy chuẩn Padding & Khoảng cách (`Layout` & `Section`)
+
+Để giao diện không bị chật chội hay mất lề trên Mobile S (`320px`), bắt buộc tuân thủ thống nhất các mức padding sau:
+
+| Vị trí | Class chuẩn | Ghi chú |
+| --- | --- | --- |
+| **Khung `<main>` trong `*Layout.jsx**` | `flex-1 p-page-mobile lg:p-page-desktop flex flex-col gap-4 sm:gap-6` | Tự nhận `12px` (`< 375px`), `20px` (`>= 375px`) và `40px` (`>= 1024px`). |
+| **Khung thẻ nội dung `<section>**` | `bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-4 sm:gap-5` | **Không** viết cứng `p-6` hay `p-8` cho `<section>` chứa bảng/form chính. |
+| **Ô tiêu đề & dữ liệu bảng (`<th>`, `<td>`)** | `px-3 py-2.5 sm:px-5 sm:py-3.5` | Giảm lề ngang trên điện thoại để hiển thị đủ 2 cột đầu mà không cắt cụt chữ. |
+
+### 6.3. Nút bấm & Banner phản hồi
 
 * **Nút hành động chính (Primary):** Chỉ dùng cho 1 hành động chính của màn hình/form (*Lưu điểm*, *Tạo tài khoản*, *Lưu phân công*):
 ```text
@@ -118,9 +135,16 @@ h-control-height px-5 rounded bg-soft-blue text-text-primary border border-borde
 ```
 
 
-* **Nút xóa / hủy bỏ nguy hiểm (Danger Soft):**
+* **Nút xóa / gỡ bỏ trên bảng (Danger Soft):**
 ```text
-h-control-height px-4 rounded bg-danger-soft text-on-danger-soft border border-danger/30 hover:bg-danger/20 font-body text-body-strong transition-colors duration-state-change cursor-pointer
+h-control-height px-4 rounded bg-danger-soft text-on-danger-soft border border-danger/30 hover:bg-danger/15 font-body text-body-strong transition-colors duration-state-change cursor-pointer
+
+```
+
+
+* **Nút xác nhận xóa / gỡ bỏ trong Modal (Danger Solid):**
+```text
+h-control-height px-5 rounded bg-red-600 text-white hover:bg-red-700 font-body text-body-strong transition-colors duration-state-change cursor-pointer disabled:opacity-50
 
 ```
 
@@ -132,16 +156,29 @@ h-control-height px-4 rounded bg-danger-soft text-on-danger-soft border border-d
 
 
 
-### 6.2. Quy tắc Bảng (`<table>`) & Cỡ chữ
+### 6.4. Quy tắc Bảng (`<table>`)
 
-* **Không dùng `font-mono` / `text-mono-sm` trong bảng** (cỡ chữ quá nhỏ, khó đọc). Luôn dùng `font-body text-body-strong` (tên, tiêu đề chính) và `font-body text-body-md tabular-nums` (mã số, điểm số, ngày tháng).
+* **Không dùng `font-mono` / `text-mono-sm` trong bảng.** Luôn dùng `font-body text-body-strong` (tên, tiêu đề chính) và `font-body text-body-md tabular-nums` (mã số, điểm số, ngày tháng).
 * Bảng bọc trong `border border-border-strong rounded-md overflow-x-auto bg-surface`.
-* Ghim cứng cột định danh đầu tiên bằng `md:sticky md:left-0 md:z-10` (kèm nền `bg-soft-blue` ở `<thead>` và `bg-surface group-hover:bg-background` ở `<tbody>`) để cuộn ngang trên mobile không mất tên.
+* Ghim cứng cột định danh đầu tiên từ Tablet trở lên bằng `md:sticky md:left-0 md:z-10` (kèm nền `bg-soft-blue` ở `<thead>` và `bg-surface group-hover:bg-background` ở `<tbody>`).
 
-### 6.3. Quy tắc Dropdown (`<select>`) & Validate Form
+### 6.5. Quy tắc Dropdown, Thanh Bộ Lọc & Chống Tràn Ngang Tablet
 
-* **Dropdown 1 dòng:** Mọi thẻ `<select>` phải có `truncate whitespace-nowrap overflow-hidden` (chấp nhận cắt bớt chữ nếu dài, không để chữ rớt 2 dòng làm lệch hàng lọc).
-* **Chiều cao & Responsive bộ lọc:** Control cao `h-control-height` (`44px`), hàng bộ lọc dùng `grid-cols-1 md:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-3`.
+* **Chọn đúng loại Dropdown:**
+* Danh sách nhiều bản ghi cần tìm kiếm (Học sinh, Phụ huynh, Giáo viên, Lớp, Môn học): dùng `<SearchableSelect />`.
+* Danh sách cố định ít lựa chọn (`2–4` mục như Trạng thái, Quan hệ `PARENT`/`GUARDIAN`, Học kỳ): dùng `<select>` thuần với `truncate whitespace-nowrap overflow-hidden`.
+
+
+* **Chống tràn ngang trên Tablet (`md: 768px`):**
+* Khi mở `SidebarMenu` (`~240px`), vùng nội dung Tablet chỉ rộng `~480px`. **Tuyệt đối không** đặt nhiều ô lọc có chiều rộng cứng (`sm:w-72`) nằm cạnh nhau khiến `<section>` phình to và làm trượt ngang cả trang (che khuất sidebar).
+* Luôn dùng `flex-1 min-w-0 lg:max-w-xs` cho các ô lọc nằm ngang để tự co giãn vừa khít màn hình.
+
+
+
+### 6.6. Quy tắc Modal Responsive (`320px` $\rightarrow$ Desktop) & Validate Form
+
+* **Cấu trúc 3 phần (Header & Footer cố định):** Modal bọc ngoài dùng `max-h-[85vh] overflow-hidden flex flex-col`; tách Header (`shrink-0`), vùng nội dung giữa (`overflow-y-auto flex-1`) và Footer (`shrink-0`) để tiêu đề và nút đóng `×` không bao giờ bị trôi khuất trên màn hình thấp.
+* **Lưới thông tin trong Modal:** Trên Mobile S (`320px`), các khối metadata phải bắt đầu từ `grid-cols-1 sm:grid-cols-2` (không chia `grid-cols-2` ngay từ `320px` vì chuỗi dài không dấu cách như `teaching_assignments` sẽ đè sang cột bên cạnh). Nhãn trạng thái trong header flex cần thêm `whitespace-nowrap shrink-0`.
 * **Validate `onBlur`:** Kiểm tra hợp lệ và bật thông báo lỗi khi người dùng rời khỏi ô (`onBlur`) hoặc bấm Submit. Trong lúc đang gõ (`onChange`), không bật lỗi mới nhưng tắt viền đỏ ngay lập tức nếu ô đang lỗi được sửa lại đúng.
 * **Ngày giờ:** Ngày nghiệp vụ gửi API định dạng `YYYY-MM-DD` (hiển thị `DD/MM/YYYY`); timestamp ISO 8601 UTC chuyển sang giờ Việt Nam (`Asia/Ho_Chi_Minh`).
 
@@ -153,5 +190,6 @@ h-control-height px-4 rounded bg-danger-soft text-on-danger-soft border border-d
 * [ ] Service gọi `api.*` không có `/api` và truyền trực tiếp payload (không bọc `{ body }`).
 * [ ] Chuẩn hóa ID qua `src/utils/ids.js` (`getValidId` / `parseId`), đồng bộ `useOutletContext()` và URL query.
 * [ ] Có `AbortController` cho request `GET` và tách `isInitialLoading` / `isRefetching` bằng `hasLoadedOnceRef` để chống nháy màn hình.
-* [ ] Bảng dùng `text-body-strong` / `text-body-md tabular-nums` (không dùng `font-mono`), `<select>` dùng `truncate`.
+* [ ] Dùng đúng padding chuẩn (`p-3.5 sm:p-6` cho `<section>`, `px-3 py-2.5 sm:px-5 sm:py-3.5` cho bảng) và `flex-1 min-w-0` cho bộ lọc để không tràn ngang trên Tablet `768px` hay chật trên Mobile S `320px`.
+* [ ] Dùng `<SearchableSelect />` cho danh sách lớn; bảng dùng `text-body-strong` / `text-body-md tabular-nums` (không dùng `font-mono`).
 * [ ] Khóa nút bấm (`disabled`) khi đang gửi request ghi và xử lý đủ các trạng thái qua `components/status`.

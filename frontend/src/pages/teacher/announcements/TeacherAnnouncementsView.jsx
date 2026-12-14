@@ -198,7 +198,7 @@ export default function TeacherAnnouncementsView({
                 <section
                     aria-label="Lớp chủ nhiệm đang quản lý"
                     className={[
-                        'bg-surface border border-border rounded-md p-5 flex flex-col md:flex-row justify-between gap-4',
+                        'bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col md:flex-row justify-between gap-4',
                         hasMultipleClasses ? 'md:items-end' : 'md:items-center',
                     ].join(' ')}
                 >
@@ -217,7 +217,7 @@ export default function TeacherAnnouncementsView({
                                     Giáo viên chủ nhiệm
                                 </span>
                             </div>
-                            <p className="font-mono text-mono-sm text-text-secondary">
+                            <p className="font-mono text-body-md text-text-secondary">
                                 Tổng cộng {items.length} thông báo đã đăng
                             </p>
                         </div>
@@ -283,7 +283,7 @@ export default function TeacherAnnouncementsView({
                                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-soft-blue text-on-soft-blue font-label text-label-sm">
                                             Thông báo lớp
                                         </span>
-                                        <span className="font-mono text-mono-sm text-text-secondary">
+                                        <span className="font-mono text-body-md text-text-secondary">
                                             {formatAnnouncementTimestamp(item.createdAt)}
                                         </span>
                                     </div>
@@ -397,7 +397,7 @@ export default function TeacherAnnouncementsView({
                                     ) : (
                                         <span />
                                     )}
-                                    <span className="font-mono text-mono-sm text-text-muted">
+                                    <span className="font-mono textbody-md text-text-muted">
                                         {titleInput.trim().length}/200
                                     </span>
                                 </div>
@@ -434,7 +434,7 @@ export default function TeacherAnnouncementsView({
                                     ) : (
                                         <span />
                                     )}
-                                    <span className="font-mono text-mono-sm text-text-muted">
+                                    <span className="font-mono text-body-md text-text-muted">
                                         {contentInput.trim().length}/2000
                                     </span>
                                 </div>

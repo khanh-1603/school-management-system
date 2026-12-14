@@ -1,13 +1,9 @@
+import { useMemo } from 'react';
 import { CheckCircle2, Link2, X } from 'lucide-react';
+import SearchableSelect from '../../../components/SearchableSelect';
 import { EmptyStateScreen } from '../../../components/status';
 import AdminParentLinkModals from './AdminParentLinkModals';
 
-/**
- * Giao diện thuần cho màn hình `A-05 · Liên kết phụ huynh` (Quản trị viên).
- *
- * @param {object} props Props từ `AdminParentLinksPage`.
- * @returns {import('react').JSX.Element} Nội dung chính bên trong `<main>` của `AdminLayout`.
- */
 export default function AdminParentLinksView({
     links,
     parents,
@@ -31,6 +27,30 @@ export default function AdminParentLinksView({
     onConfirmRemove,
 }) {
     const hasFilters = Boolean(parentFilter || studentFilter);
+
+    const parentOptions = useMemo(
+        () =>
+            parents.map((p) => ({
+                value: String(p.id),
+                label: p.fullName,
+                sublabel: p.email || '',
+            })),
+        [parents]
+    );
+
+    const studentOptions = useMemo(
+        () =>
+            students.map((s) => {
+                const clsLabel = s.className || s.classCode;
+                const sublabel = [s.studentCode, clsLabel].filter(Boolean).join(' · ');
+                return {
+                    value: String(s.id),
+                    label: s.fullName,
+                    sublabel,
+                };
+            }),
+        [students]
+    );
 
     return (
         <div className="flex flex-col gap-6">
@@ -61,40 +81,28 @@ export default function AdminParentLinksView({
                 </div>
             )}
 
-            <section className="bg-surface border border-border rounded-md p-6 flex flex-col gap-5">
+            <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-4 sm:gap-5">
                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                    <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-                        <label className="flex flex-col gap-1.5 w-full sm:w-64">
+                    <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 flex-1 min-w-0">
+                        <div className="flex flex-col gap-1.5 flex-1 min-w-0 lg:max-w-xs">
                             <span className="font-label text-label-md text-text-primary">Phụ huynh</span>
-                            <select
+                            <SearchableSelect
+                                options={parentOptions}
                                 value={parentFilter}
-                                onChange={(e) => onParentFilterChange(e.target.value)}
-                                className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change cursor-pointer"
-                            >
-                                <option value="">Tất cả</option>
-                                {parents.map((p) => (
-                                    <option key={p.id} value={String(p.id)}>
-                                        {p.fullName}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                                onChange={onParentFilterChange}
+                                emptyOptionLabel="Tất cả phụ huynh"
+                            />
+                        </div>
 
-                        <label className="flex flex-col gap-1.5 w-full sm:w-64">
+                        <div className="flex flex-col gap-1.5 flex-1 min-w-0 lg:max-w-xs">
                             <span className="font-label text-label-md text-text-primary">Học sinh</span>
-                            <select
+                            <SearchableSelect
+                                options={studentOptions}
                                 value={studentFilter}
-                                onChange={(e) => onStudentFilterChange(e.target.value)}
-                                className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change cursor-pointer"
-                            >
-                                <option value="">Tất cả</option>
-                                {students.map((s) => (
-                                    <option key={s.id} value={String(s.id)}>
-                                        {s.studentCode ? `${s.fullName} · ${s.studentCode}` : s.fullName}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                                onChange={onStudentFilterChange}
+                                emptyOptionLabel="Tất cả học sinh"
+                            />
+                        </div>
                     </div>
 
                     <button
@@ -134,25 +142,25 @@ export default function AdminParentLinksView({
                                     <tr>
                                         <th
                                             scope="col"
-                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Phụ huynh
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Học sinh
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Quan hệ
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary text-center w-44 whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary text-center w-44 whitespace-nowrap"
                                         >
                                             Thao tác
                                         </th>
@@ -164,7 +172,7 @@ export default function AdminParentLinksView({
                                             key={item.rowKey}
                                             className="group hover:bg-background transition-colors duration-state-change"
                                         >
-                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 whitespace-nowrap transition-colors duration-state-change">
+                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-3 py-2.5 sm:px-5 sm:py-3.5 whitespace-nowrap transition-colors duration-state-change">
                                                 <div className="font-body text-body-strong text-text-primary">
                                                     {item.parentName}
                                                 </div>
@@ -172,7 +180,7 @@ export default function AdminParentLinksView({
                                                     {item.parentEmail}
                                                 </div>
                                             </td>
-                                            <td className="px-5 py-3.5 whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 whitespace-nowrap">
                                                 <div className="font-body text-body-strong text-text-primary">
                                                     {item.studentName}
                                                 </div>
@@ -180,10 +188,10 @@ export default function AdminParentLinksView({
                                                     {item.studentCode}
                                                 </div>
                                             </td>
-                                            <td className="px-5 py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
                                                 {item.relationshipLabel}
                                             </td>
-                                            <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 text-center whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     onClick={() => onOpenRemove(item)}

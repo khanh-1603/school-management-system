@@ -49,7 +49,7 @@ export function StatusStateCard({
 
       {badge && (
         <span
-          className={`inline-flex items-center px-3 py-1 rounded-full text-mono-sm tabular-nums ${styles.badge}`}
+          className={`inline-flex items-center px-3 py-1 rounded-full text-body-md tabular-nums ${styles.badge}`}
         >
           {badge}
         </span>

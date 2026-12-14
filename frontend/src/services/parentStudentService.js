@@ -1,4 +1,4 @@
-import { api } from './apiClient';
+import { api } from './api';
 
 /**
  * Lấy danh sách liên kết phụ huynh – học sinh cho màn hình quản trị (`A-05`).

@@ -58,7 +58,7 @@ export default function AdminClassesView({
                 </div>
             )}
 
-            <section className="bg-surface border border-border rounded-md p-6 flex flex-col gap-5">
+            <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-5">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <label className="flex flex-col gap-1.5 flex-1 sm:max-w-md">
                         <span className="font-label text-label-md text-text-primary">Tìm lớp</span>
@@ -111,31 +111,31 @@ export default function AdminClassesView({
                                     <tr>
                                         <th
                                             scope="col"
-                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Tên lớp
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Mã lớp
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Khóa học
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Giáo viên chủ nhiệm
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary text-center w-36 whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary text-center w-36 whitespace-nowrap"
                                         >
                                             Thao tác
                                         </th>
@@ -147,19 +147,19 @@ export default function AdminClassesView({
                                             key={item.id}
                                             className="group hover:bg-background transition-colors duration-state-change"
                                         >
-                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap transition-colors duration-state-change">
+                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap transition-colors duration-state-change">
                                                 {item.name}
                                             </td>
-                                            <td className="px-5 py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap">
                                                 {item.classCode}
                                             </td>
-                                            <td className="px-5 py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md tabular-nums text-text-primary whitespace-nowrap">
                                                 {item.schoolYear}
                                             </td>
-                                            <td className="px-5 py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-md text-text-primary whitespace-nowrap">
                                                 {item.homeroomTeacherName}
                                             </td>
-                                            <td className="px-5 py-3.5 text-center whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 text-center whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     onClick={() => onOpenEdit(item)}

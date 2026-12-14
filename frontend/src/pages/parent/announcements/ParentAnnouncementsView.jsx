@@ -112,7 +112,7 @@ export default function ParentAnnouncementsView({
 
         {!isLoading && !error && unreadBellCount > 0 && (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-danger-soft text-on-danger-soft font-label text-label-sm">
-            <span className="w-2 h-2 rounded-full bg-danger-strong" aria-hidden="true" />
+            <span className="w-2 h-2 rounded-full bg-red-600 hover:bg-red-700" aria-hidden="true" />
             <span>{unreadBellCount} thông báo chưa đọc</span>
           </span>
         )}
@@ -122,7 +122,7 @@ export default function ParentAnnouncementsView({
       {error && (
         <section
           role="alert"
-          className="bg-surface border border-border-strong rounded-md p-6 flex flex-col gap-4 max-w-2xl"
+          className="bg-surface border border-border-strong rounded-md p-3.5 sm:p-6 flex flex-col gap-4 max-w-2xl"
         >
           <div className="flex items-start gap-3">
             <span
@@ -184,7 +184,7 @@ export default function ParentAnnouncementsView({
 
       {/* Phụ huynh chưa có học sinh liên kết */}
       {!error && !isLoading && students.length === 0 && (
-        <section className="bg-surface border border-border rounded-md p-8 flex flex-col items-center text-center gap-3">
+        <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col items-center text-center gap-3">
           <span
             className="material-symbols-outlined text-[36px] text-text-muted"
             aria-hidden="true"
@@ -205,7 +205,7 @@ export default function ParentAnnouncementsView({
         <>
           <section
             aria-label="Thông tin học sinh đang xem"
-            className="bg-surface border border-border rounded-md p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+            className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
           >
             <div className="flex items-center gap-4">
               <div className="w-11 h-11 rounded-full bg-soft-blue text-on-soft-blue flex items-center justify-center font-title text-title-md shrink-0">
@@ -220,7 +220,7 @@ export default function ParentAnnouncementsView({
                     Đang theo dõi
                   </span>
                 </div>
-                <p className="font-mono text-mono-sm text-text-primary">
+                <p className="font-mono text-body-md text-text-primary">
                   {[
                     selectedStudent.studentCode,
                     selectedStudent.className,
@@ -253,7 +253,7 @@ export default function ParentAnnouncementsView({
           </section>
 
           {items.length === 0 ? (
-            <section className="bg-surface border border-border rounded-md p-8 flex flex-col items-center text-center gap-3">
+            <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col items-center text-center gap-3">
               <span
                 className="material-symbols-outlined text-[36px] text-text-muted"
                 aria-hidden="true"
@@ -298,7 +298,7 @@ export default function ParentAnnouncementsView({
                         {isUnread && (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-danger-soft text-on-danger-soft font-label text-label-sm">
                             <span
-                              className="w-2 h-2 rounded-full bg-danger-strong"
+                              className="w-2 h-2 rounded-full bg-red-600"
                               aria-hidden="true"
                             />
                             <span
@@ -322,7 +322,7 @@ export default function ParentAnnouncementsView({
                           </span>
                         )}
 
-                        <span className="font-mono text-mono-sm text-text-secondary">
+                        <span className="font-mono text-body-md text-text-secondary">
                           {formatAnnouncementTimestamp(item?.createdAt)}
                         </span>
                       </div>

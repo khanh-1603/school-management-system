@@ -195,20 +195,20 @@ export default function TeacherStudentsView({
                                     <tr>
                                         <th
                                             scope="col"
-                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-5 py-3.5 font-title text-title-md text-text-primary w-48 whitespace-nowrap"
+                                            className="md:sticky md:left-0 md:z-10 bg-soft-blue px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary w-48 whitespace-nowrap"
                                         >
                                             Mã học sinh
                                         </th>
                                         <th
                                             scope="col"
-                                            className="px-5 py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
+                                            className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary whitespace-nowrap"
                                         >
                                             Họ và tên
                                         </th>
                                         {canOpenGrades && (
                                             <th
                                                 scope="col"
-                                                className="px-5 py-3.5 font-title text-title-md text-text-primary text-right w-56 whitespace-nowrap"
+                                                className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-title text-title-md text-text-primary text-right w-56 whitespace-nowrap"
                                             >
                                                 Thao tác
                                             </th>
@@ -221,16 +221,16 @@ export default function TeacherStudentsView({
                                             key={student.id}
                                             className="group hover:bg-background transition-colors duration-state-change"
                                         >
-                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-5 py-3.5 font-body text-body-strong tabular-nums text-text-primary whitespace-nowrap transition-colors duration-state-change">
+                                            <td className="md:sticky md:left-0 md:z-10 bg-surface group-hover:bg-background px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-strong tabular-nums text-text-primary whitespace-nowrap transition-colors duration-state-change">
                                                 {student.studentCode || '—'}
                                             </td>
 
-                                            <td className="px-5 py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap">
+                                            <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 font-body text-body-strong text-text-primary whitespace-nowrap">
                                                 {student.fullName}
                                             </td>
 
                                             {canOpenGrades && (
-                                                <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                                                <td className="px-3 py-2.5 sm:px-5 sm:py-3.5 text-right whitespace-nowrap">
                                                     <button
                                                         type="button"
                                                         onClick={() => onOpenGrades?.(student)}

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../app/AuthContext';
 import {
   ForbiddenScreen,
@@ -9,243 +9,194 @@ import {
 } from '../../../components/status';
 import { handleLayoutFetchError } from '../../../layouts/layoutErrorHandler';
 import { listAuditLogs } from '../../../services/auditService';
+import { getUsers } from '../../../services/userService';
 import AdminAuditLogsView from './AuditLogsView';
 
-/**
- * Bộ lọc truy vấn nhật ký kiểm toán (`GET /api/admin/audit-logs`).
- *
- * @typedef {object} AuditLogFilters
- * @property {string} action Mã hành động (ví dụ: `USER_CREATE`, `LOGIN_SUCCESS`).
- * @property {string} entityType Loại đối tượng tác động (ví dụ: `USER`, `CLASS`, `STUDENT`).
- * @property {string} from Ngày bắt đầu lọc (`YYYY-MM-DD`).
- * @property {string} to Ngày kết thúc lọc (`YYYY-MM-DD`).
- */
+const AUDIT_COLUMNS = [
+  'Người thực hiện',
+  'Hành động',
+  'Đối tượng',
+  'ID đối tượng',
+  'Thời điểm',
+  'Thao tác',
+];
 
 /**
- * Bản ghi nhật ký kiểm toán trả về từ `GET /api/admin/audit-logs`.
+ * Trang quản lý `A-07 · Nhật ký hệ thống` (Quản trị viên).
  *
- * @typedef {object} AuditLogItem
- * @property {string | number} id ID bản ghi nhật ký.
- * @property {string | number | null} [actorUserId] ID người thực hiện.
- * @property {string} [actorName] Họ tên người thực hiện.
- * @property {string} [actorUsername] Tên đăng nhập người thực hiện.
- * @property {string} [actorRole] Vai trò người thực hiện (`ADMIN`, `TEACHER`, `PARENT`).
- * @property {string} action Mã hành động.
- * @property {string} entityType Loại đối tượng bị tác động.
- * @property {string | null} [entityId] ID đối tượng (giữ nguyên chuỗi ký tự, kể cả số 0 đứng đầu).
- * @property {Record<string, unknown> | string | null} [details] Dữ liệu chi tiết bổ sung.
- * @property {Record<string, unknown> | string | null} [metadata] Trường metadata nếu backend trả theo tên này.
- * @property {string} createdAt Thời điểm ghi nhận ISO 8601 UTC.
- */
-
-/**
- * Giá trị mặc định của bộ lọc nhật ký kiểm toán.
- *
- * @type {AuditLogFilters}
- */
-const INITIAL_FILTERS = {
-  action: '',
-  entityType: '',
-  from: '',
-  to: '',
-};
-
-/**
- * Container điều phối state, bộ lọc, xử lý trạng thái và gọi API cho màn hình `A-07 · Nhật ký kiểm toán`.
- *
- * @returns {import('react').JSX.Element} Màn hình trạng thái hoặc giao diện thuần `AdminAuditLogsView`.
+ * @returns {import('react').JSX.Element} Giao diện nhật ký kiểm toán.
  */
 export default function AdminAuditLogsPage() {
   const navigate = useNavigate();
+  const { user, onSwitchAccount } = useOutletContext() || {};
   const { clearSession } = useAuth();
-  const outletContext = useOutletContext() || {};
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const { user = null, onSwitchAccount } = outletContext;
+  const appliedFilters = useMemo(
+    () => ({
+      action: searchParams.get('action') || '',
+      entityType: searchParams.get('entityType') || '',
+      from: searchParams.get('from') || '',
+      to: searchParams.get('to') || '',
+    }),
+    [searchParams]
+  );
 
-  /** @type {[AuditLogFilters, import('react').Dispatch<import('react').SetStateAction<AuditLogFilters>>]} */
-  const [draftFilters, setDraftFilters] = useState(INITIAL_FILTERS);
-  /** @type {[AuditLogFilters, import('react').Dispatch<import('react').SetStateAction<AuditLogFilters>>]} */
-  const [appliedFilters, setAppliedFilters] = useState(INITIAL_FILTERS);
+  const [draftFilters, setDraftFilters] = useState(appliedFilters);
   const [filterValidationError, setFilterValidationError] = useState('');
-
-  /** @type {[AuditLogItem[], import('react').Dispatch<import('react').SetStateAction<AuditLogItem[]>>]} */
-  const [items, setItems] = useState([]);
+  const [rawItems, setRawItems] = useState([]);
+  const [users, setUsers] = useState([]);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefetching, setIsRefetching] = useState(false);
-  const [pageError, setPageError] = useState(null);
+  const [error, setError] = useState(null);
   const [reloadTick, setReloadTick] = useState(0);
-
-  /** @type {[AuditLogItem | null, import('react').Dispatch<import('react').SetStateAction<AuditLogItem | null>>]} */
-  const [selectedLog, setSelectedLog] = useState(null);
+  const [selectedLogId, setSelectedLogId] = useState(null);
 
   const hasLoadedOnceRef = useRef(false);
+  const refetch = useCallback(() => setReloadTick((n) => n + 1), []);
+
+  useEffect(() => {
+    setDraftFilters(appliedFilters);
+  }, [appliedFilters]);
 
   useEffect(() => {
     const controller = new AbortController();
+    setError(null);
+    if (!hasLoadedOnceRef.current) setIsInitialLoading(true);
+    else setIsRefetching(true);
 
-    async function fetchAuditLogs() {
-      setPageError(null);
-      if (!hasLoadedOnceRef.current) {
-        setIsInitialLoading(true);
-      } else {
-        setIsRefetching(true);
-      }
+    Promise.all([
+      listAuditLogs(appliedFilters, { signal: controller.signal }),
+      getUsers({}, { signal: controller.signal }).catch(() => ({ items: [] })),
+    ])
+      .then(([logRes, userRes]) => {
+        if (controller.signal.aborted) return;
+        const pickItems = (res) =>
+          Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
 
-      try {
-        const data = await listAuditLogs(appliedFilters, {
-          signal: controller.signal,
-        });
-
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        const rawItems = Array.isArray(data?.items)
-          ? data.items
-          : Array.isArray(data)
-            ? data
-            : [];
-        setItems(rawItems);
+        setRawItems(pickItems(logRes));
+        setUsers(pickItems(userRes));
         hasLoadedOnceRef.current = true;
-      } catch (err) {
-        handleLayoutFetchError(err, {
-          signal: controller.signal,
-          clearSession,
-          setError: setPageError,
-        });
-      } finally {
+      })
+      .catch((err) => {
+        handleLayoutFetchError(err, { signal: controller.signal, clearSession, setError });
+      })
+      .finally(() => {
         if (!controller.signal.aborted) {
           setIsInitialLoading(false);
           setIsRefetching(false);
         }
-      }
-    }
+      });
 
-    fetchAuditLogs();
-
-    return () => {
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [appliedFilters, reloadTick, clearSession]);
 
-  /**
-   * Cập nhật một trường trong bộ lọc nháp trên giao diện.
-   *
-   * @param {keyof AuditLogFilters} field Tên trường bộ lọc.
-   * @param {string} value Giá trị mới.
-   * @returns {void}
-   */
+  // Ánh xạ actorId sang thông tin tài khoản thực tế
+  const userMap = useMemo(() => {
+    const map = new Map();
+    users.forEach((u) => {
+      if (u?.id != null) map.set(String(u.id), u);
+    });
+    return map;
+  }, [users]);
+
+  const items = useMemo(
+    () =>
+      rawItems.map((log) => {
+        const actorKey = log?.actorId != null ? String(log.actorId) : '';
+        const actorUser = actorKey ? userMap.get(actorKey) : null;
+        return {
+          ...log,
+          actorName:
+            log.actorName ||
+            actorUser?.fullName ||
+            (actorKey ? `Tài khoản #${actorKey}` : 'Hệ thống'),
+          actorEmail: log.actorEmail || actorUser?.email || '',
+        };
+      }),
+    [rawItems, userMap]
+  );
+
+  const selectedLog = useMemo(
+    () => items.find((item) => String(item.id) === String(selectedLogId)) || null,
+    [items, selectedLogId]
+  );
+
+  const hasActiveFilters = Boolean(
+    appliedFilters.action || appliedFilters.entityType || appliedFilters.from || appliedFilters.to
+  );
+
   const handleChangeDraftFilter = useCallback((field, value) => {
     setFilterValidationError('');
-    setDraftFilters((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
+    setDraftFilters((prev) => ({ ...prev, [field]: value }));
   }, []);
 
-  /**
-   * Áp dụng bộ lọc nháp hiện tại và gọi lại API.
-   *
-   * @param {import('react').FormEvent<HTMLFormElement>} [event] Sự kiện submit form lọc.
-   * @returns {void}
-   */
   const handleApplyFilters = useCallback(
     (event) => {
-      if (event) {
-        event.preventDefault();
-      }
-
+      event?.preventDefault();
       if (draftFilters.from && draftFilters.to && draftFilters.from > draftFilters.to) {
         setFilterValidationError('Ngày bắt đầu không được lớn hơn ngày kết thúc.');
         return;
       }
 
       setFilterValidationError('');
-      setAppliedFilters({ ...draftFilters });
-      setReloadTick((prev) => prev + 1);
+      const next = new URLSearchParams();
+      if (draftFilters.action) next.set('action', draftFilters.action);
+      if (draftFilters.entityType) next.set('entityType', draftFilters.entityType);
+      if (draftFilters.from) next.set('from', draftFilters.from);
+      if (draftFilters.to) next.set('to', draftFilters.to);
+      setSearchParams(next, { replace: true });
     },
-    [draftFilters]
+    [draftFilters, setSearchParams]
   );
 
-  /**
-   * Đặt lại toàn bộ bộ lọc về mặc định và tải lại danh sách đầy đủ.
-   *
-   * @returns {void}
-   */
   const handleResetFilters = useCallback(() => {
     setFilterValidationError('');
-    setDraftFilters(INITIAL_FILTERS);
-    setAppliedFilters(INITIAL_FILTERS);
-    setReloadTick((prev) => prev + 1);
-  }, []);
+    setDraftFilters({ action: '', entityType: '', from: '', to: '' });
+    setSearchParams({}, { replace: true });
+  }, [setSearchParams]);
 
-  /**
-   * Tải lại danh sách nhật ký theo bộ lọc đang áp dụng.
-   *
-   * @returns {void}
-   */
-  const handleReload = useCallback(() => {
-    setPageError(null);
-    setReloadTick((prev) => prev + 1);
-  }, []);
-
-  /**
-   * Quay về trang mặc định của phân hệ Quản trị viên (`A-02`).
-   *
-   * @returns {void}
-   */
   const handleGoHome = useCallback(() => {
     navigate('/admin/users', { replace: true });
   }, [navigate]);
 
-  const errKind = pageError?.kind || pageError?.type;
+  const errKind = error?.kind || error?.type;
   if (errKind === 'forbidden') {
     return (
       <ForbiddenScreen
         userRole="Quản trị viên"
         userName={user?.fullName || 'Quản trị viên'}
-        targetArea="Nhật ký kiểm toán"
+        targetArea="Nhật ký hệ thống"
         onGoHome={handleGoHome}
         onSwitchAccount={onSwitchAccount}
       />
     );
   }
-
   if (errKind === 'not_found') {
     return (
       <StatusStateCard
         variant="warning"
-        title={pageError.message || 'Không tìm thấy dữ liệu.'}
+        title={error.message || 'Không tìm thấy dữ liệu nhật ký hệ thống.'}
       />
     );
   }
-
   if (errKind === 'network' || errKind === 'server') {
-    return <NetworkErrorScreen onRetry={handleReload} onGoHome={handleGoHome} />;
+    return <NetworkErrorScreen onRetry={refetch} onGoHome={handleGoHome} />;
   }
-
   if (isInitialLoading) {
     return (
       <LoadingStateScreen
-        title="Nhật ký kiểm toán"
-        description="Đang tải dữ liệu nhật ký hệ thống..."
-        columns={['Người thực hiện', 'Hành động', 'Đối tượng', 'ID đối tượng', 'Thời điểm', 'Thao tác']}
-        rowsCount={5}
+        title="Nhật ký hệ thống"
+        description="Đang tải lịch sử thay đổi dữ liệu và thao tác quản trị..."
+        columns={AUDIT_COLUMNS}
+        rowsCount={6}
         showKpis={false}
       />
     );
   }
 
-  const hasActiveFilters = Boolean(
-    appliedFilters.action ||
-    appliedFilters.entityType ||
-    appliedFilters.from ||
-    appliedFilters.to
-  );
-
   return (
     <AdminAuditLogsView
-      userName={user?.fullName || 'Quản trị viên'}
       draftFilters={draftFilters}
       hasActiveFilters={hasActiveFilters}
       filterValidationError={filterValidationError}
@@ -255,9 +206,9 @@ export default function AdminAuditLogsPage() {
       onChangeDraftFilter={handleChangeDraftFilter}
       onApplyFilters={handleApplyFilters}
       onResetFilters={handleResetFilters}
-      onReload={handleReload}
-      onOpenDetail={setSelectedLog}
-      onCloseDetail={() => setSelectedLog(null)}
+      onReload={refetch}
+      onOpenDetail={(log) => setSelectedLogId(log?.id ?? null)}
+      onCloseDetail={() => setSelectedLogId(null)}
     />
   );
 }

@@ -19,12 +19,6 @@ import AdminParentLinksView from './AdminParentLinksView';
 
 const LINK_COLUMNS = ['Phụ huynh', 'Học sinh', 'Quan hệ', 'Thao tác'];
 
-/**
- * Chuẩn hóa nhãn quan hệ hiển thị trên bảng.
- *
- * @param {string | null | undefined} rawRelation Giá trị quan hệ từ API.
- * @returns {string} Nhãn tiếng Việt tương ứng.
- */
 function formatRelationshipLabel(rawRelation) {
     if (!rawRelation) return 'Phụ huynh';
     const upper = String(rawRelation).trim().toUpperCase();
@@ -33,12 +27,6 @@ function formatRelationshipLabel(rawRelation) {
     return String(rawRelation).trim();
 }
 
-/**
- * Container điều phối dữ liệu, bộ lọc phụ huynh/học sinh, lỗi layout và thao tác tạo/gỡ liên kết
- * cho màn hình `A-05 · Liên kết phụ huynh`.
- *
- * @returns {import('react').JSX.Element} Màn hình trạng thái hoặc giao diện `AdminParentLinksView`.
- */
 export default function AdminParentLinksPage() {
     const navigate = useNavigate();
     const { user, onSwitchAccount } = useOutletContext() || {};
@@ -80,25 +68,12 @@ export default function AdminParentLinksPage() {
         ])
             .then(([linkRes, parentRes, studentRes]) => {
                 if (controller.signal.aborted) return;
-                const rawLinks = Array.isArray(linkRes?.items)
-                    ? linkRes.items
-                    : Array.isArray(linkRes)
-                        ? linkRes
-                        : [];
-                const rawParents = Array.isArray(parentRes?.items)
-                    ? parentRes.items
-                    : Array.isArray(parentRes)
-                        ? parentRes
-                        : [];
-                const rawStudents = Array.isArray(studentRes?.items)
-                    ? studentRes.items
-                    : Array.isArray(studentRes)
-                        ? studentRes
-                        : [];
+                const pickItems = (res) =>
+                    Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
 
-                setLinks(rawLinks);
-                setParents(rawParents);
-                setStudents(rawStudents);
+                setLinks(pickItems(linkRes));
+                setParents(pickItems(parentRes));
+                setStudents(pickItems(studentRes));
                 hasLoadedOnceRef.current = true;
             })
             .catch((err) => {
@@ -198,13 +173,29 @@ export default function AdminParentLinksPage() {
         } catch (err) {
             const code = err?.code || err?.error?.code;
             if (err?.status === 409 || code === 'CONFLICT') {
-                const pInfo = parentMap.get(String(payload.parentId));
-                const sInfo = studentMap.get(String(payload.studentId));
-                helpers?.setConflictDetails?.({
-                    parentName: pInfo?.fullName || 'Phụ huynh đã chọn',
-                    studentName: sInfo?.fullName || 'Học sinh đã chọn',
-                    studentCode: sInfo?.studentCode || '',
-                });
+                // Phân biệt trùng đúng cặp hay học sinh đã gắn với phụ huynh khác
+                const samePair = normalizedLinks.find(
+                    (l) =>
+                        l.parentId === String(payload.parentId) &&
+                        l.studentId === String(payload.studentId)
+                );
+                const sameStudent = normalizedLinks.find(
+                    (l) => l.studentId === String(payload.studentId)
+                );
+
+                let message = err?.message || err?.error?.message;
+                if (samePair) {
+                    const codeText = samePair.studentCode ? ` (${samePair.studentCode})` : '';
+                    message = `Phụ huynh ${samePair.parentName} đã được liên kết với học sinh ${samePair.studentName}${codeText}. Vui lòng chọn phụ huynh hoặc học sinh khác.`;
+                } else if (sameStudent) {
+                    const codeText = sameStudent.studentCode ? ` (${sameStudent.studentCode})` : '';
+                    message = `Học sinh ${sameStudent.studentName}${codeText} hiện đã được liên kết với phụ huynh ${sameStudent.parentName}. Vui lòng chọn học sinh khác hoặc gỡ liên kết cũ trước.`;
+                } else if (!message) {
+                    message =
+                        'Liên kết đã tồn tại hoặc học sinh này đã được gắn với phụ huynh khác. Vui lòng kiểm tra lại.';
+                }
+
+                helpers?.setConflictDetails?.({ message });
             } else if (err?.status === 401 || code === 'UNAUTHENTICATED') {
                 clearSession?.();
             } else {

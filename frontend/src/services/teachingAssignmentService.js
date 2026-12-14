@@ -1,4 +1,4 @@
-import { api } from './apiClient';
+import { api } from './api';
 
 // Lấy danh sách phân công giảng dạy (hỗ trợ lọc theo classId, teacherId)
 export function getAdminTeachingAssignments({ classId = '', teacherId = '' } = {}, { signal } = {}) {
