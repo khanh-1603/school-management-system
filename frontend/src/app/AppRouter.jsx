@@ -75,12 +75,6 @@ export function AppRouter() {
                 path="timetable"
                 element={<StudentsPage view="timetable" />}
               />
-              {/* <Route index element={<Navigate to="students" replace />} />
-              <Route path="students" element={<ParentStudentsPage />} />
-              <Route path="grades" element={<ParentGradesPage />} />
-              <Route path="attendance" element={<ParentAttendancePage />} />
-              <Route path="leave-requests" element={<ParentLeaveRequestsPage />} />
-              <Route path="timetable" element={<ParentTimetablePage />} /> */}
               <Route
                 path="announcements"
                 element={<ParentAnnouncementsPage />}
@@ -100,8 +94,6 @@ export function AppRouter() {
                 path="leave-requests"
                 element={<TeacherLeaveRequestsPage />}
               />
-              {/* <Route path="attendance" element={<TeacherAttendancePage />} />
-              <Route path="leave-requests" element={<TeacherLeaveRequestsPage />} /> */}
               <Route
                 path="announcements"
                 element={<TeacherAnnouncementsPage />}

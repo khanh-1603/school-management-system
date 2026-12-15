@@ -142,7 +142,7 @@ export default function ParentLayout() {
                 handleLayoutFetchError(err, {
                     signal: controller.signal,
                     clearSession,
-                    setError: setClassesError,
+                    setError: setStudentsError,
                     notFoundMessage: 'Không tìm thấy danh sách lớp được phân công.',
                 });
             } finally {
@@ -216,7 +216,7 @@ export default function ParentLayout() {
                 handleLayoutFetchError(err, {
                     signal: controller.signal,
                     clearSession,
-                    setError: setClassesError,
+                    setError: setAnnouncementsError,
                     notFoundMessage: 'Không tìm thấy danh sách lớp được phân công.',
                 });
             } finally {
@@ -414,13 +414,15 @@ export default function ParentLayout() {
             />
 
             <div className="flex-1 min-w-0 flex flex-col">
-                <AppHeader
-                    roleLabel="Phụ huynh"
-                    pageTitle={currentPageTitle}
-                    userName={user?.fullName || 'Phụ huynh'}
-                    mobileBadgeCount={unseenCount}
-                    onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
-                />
+                <div className="sticky top-0 z-30">
+                    <AppHeader
+                        roleLabel="Phụ huynh"
+                        pageTitle={currentPageTitle}
+                        userName={user?.fullName || 'Phụ huynh'}
+                        mobileBadgeCount={unseenCount}
+                        onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+                    />
+                </div>
 
                 <main className="flex-1 p-page-mobile lg:p-page-desktop flex flex-col gap-4 sm:gap-6">
                     {renderMainContent()}

@@ -331,12 +331,14 @@ export default function TeacherLayout() {
             />
 
             <div className="flex-1 min-w-0 flex flex-col">
-                <AppHeader
-                    roleLabel="Giáo viên"
-                    pageTitle={currentPageTitle}
-                    userName={user?.fullName || 'Giáo viên'}
-                    onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
-                />
+                <div className="sticky top-0 z-30">
+                    <AppHeader
+                        roleLabel="Giáo viên"
+                        pageTitle={currentPageTitle}
+                        userName={user?.fullName || 'Giáo viên'}
+                        onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+                    />
+                </div>
 
                 <main className="flex-1 p-page-mobile lg:p-page-desktop flex flex-col gap-4 sm:gap-6">
                     {renderMainContent()}

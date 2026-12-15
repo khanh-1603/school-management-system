@@ -1,86 +1,54 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Home } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../app/AuthContext';
 import { getHomePathByRole } from '../constants/roles';
 
-/**
- * Trang báo lỗi 403 khi tài khoản đã đăng nhập nhưng truy cập nhánh không đúng vai trò.
- */
-export function ForbiddenPage() {
-  const { user } = useAuth();
-  const homePath = user ? getHomePathByRole(user.role) : '/login';
-
-  return (
-    <main>
-      <h1>403 — Bạn không có quyền truy cập</h1>
-      <p>Tài khoản hiện tại không được phép truy cập trang này.</p>
-      <Link to={homePath}>Quay về trang chính</Link>
-    </main>
-  );
-}
-
-/**
- * Trang báo lỗi 404 khi đường dẫn không tồn tại.
- */
 export function NotFoundPage() {
   const { user } = useAuth();
-  const homePath = user ? getHomePathByRole(user.role) : '/login';
-
-  return (
-    <main>
-      <h1>404 — Không tìm thấy trang</h1>
-      <p>Đường dẫn bạn yêu cầu không tồn tại.</p>
-      <Link to={homePath}>Quay về trang chính</Link>
-    </main>
-  );
-}
-
-/**
- * Trang giữ chỗ tạm thời cho màn hình chính của từng vai trò trước khi dựng giao diện thật.
- * Hỗ trợ kiểm thử thông tin phiên, nút đăng xuất và kiểm tra chặn quyền chéo vai trò.
- *
- * @param {object} props
- * @param {string} props.title Tiêu đề màn hình giữ chỗ
- */
-export function RoleHomePlaceholder({ title }) {
-  const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [logoutError, setLogoutError] = useState('');
 
-  async function handleLogout() {
-    setLogoutError('');
-    setLoggingOut(true);
-    try {
-      await logout();
-      navigate('/login', { replace: true });
-    } catch {
-      setLogoutError('Chưa xác nhận được đăng xuất. Vui lòng thử lại.');
-    } finally {
-      setLoggingOut(false);
-    }
-  }
+  const homePath = user ? getHomePathByRole(user.role) : '/login';
+  const primaryLabel = user ? 'Quay về trang chính' : 'Về trang đăng nhập';
 
   return (
-    <main>
-      <h1>{title}</h1>
-      <p>
-        Đang đăng nhập: <strong>{user?.fullName}</strong> ({user?.role}) — ID: {user?.id}
+    <main className="min-h-screen w-full bg-background flex flex-col items-center justify-center text-center px-6 py-12">
+      <span className="inline-flex items-center px-3 py-1 rounded-full bg-warning-soft text-on-warning-soft border border-warning/40 font-label text-label-md mb-4">
+        HTTP 404 · Not Found
+      </span>
+
+      <p className="font-title text-[4.5rem] sm:text-[6rem] font-bold leading-none text-primary-navy tracking-tight select-none">
+        404
       </p>
 
-      <button type="button" onClick={handleLogout} disabled={loggingOut}>
-        {loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}
-      </button>
-      {logoutError && <p role="alert">{logoutError}</p>}
+      <h1 className="text-headline-lg text-text-primary mt-4">
+        Không tìm thấy trang
+      </h1>
 
-      <hr />
-      <p>Liên kết kiểm thử phân quyền route:</p>
-      <ul>
-        <li><Link to="/parent/students">Vào khu Phụ huynh (/parent/students)</Link></li>
-        <li><Link to="/teacher/classes">Vào khu Giáo viên (/teacher/classes)</Link></li>
-        <li><Link to="/admin/users">Vào khu Admin (/admin/users)</Link></li>
-        <li><Link to="/duong-dan-khong-ton-tai">Thử trang 404</Link></li>
-      </ul>
+      <p className="text-body-md text-text-secondary max-w-md mt-2.5">
+        Đường dẫn bạn truy cập không tồn tại hoặc đã bị thay đổi. Vui lòng kiểm tra lại liên kết hoặc quay về trang làm việc chính.
+      </p>
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full max-w-sm sm:max-w-none mt-8">
+        <button
+          type="button"
+          onClick={() => navigate(homePath, { replace: true })}
+          className="h-control-height px-5 rounded bg-primary-blue hover:bg-primary-blue-hover text-on-primary-blue font-body text-body-strong inline-flex items-center justify-center gap-2 transition-colors duration-state-change cursor-pointer"
+        >
+          <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{primaryLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="h-control-height px-5 rounded bg-soft-blue text-text-primary border border-border-strong hover:bg-primary-blue/15 font-body text-body-strong inline-flex items-center justify-center gap-2 transition-colors duration-state-change cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Quay lại trang trước</span>
+        </button>
+      </div>
     </main>
   );
 }
+
+export default NotFoundPage;

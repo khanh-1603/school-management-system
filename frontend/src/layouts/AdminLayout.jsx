@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../app/AuthContext';
 import { useLayoutLogout } from './useLayoutLogout';
@@ -60,12 +60,14 @@ export default function AdminLayout() {
             />
 
             <div className="flex-1 min-w-0 flex flex-col">
-                <AppHeader
-                    roleLabel="Quản trị viên"
-                    pageTitle={currentPageTitle}
-                    userName={user?.fullName || 'Quản trị viên'}
-                    onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
-                />
+                <div className="sticky top-0 z-30">
+                    <AppHeader
+                        roleLabel="Quản trị viên"
+                        pageTitle={currentPageTitle}
+                        userName={user?.fullName || 'Quản trị viên'}
+                        onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+                    />
+                </div>
 
                 <main className="flex-1 p-page-mobile lg:p-page-desktop flex flex-col gap-4 sm:gap-6">
                     <Outlet context={outletContext} />

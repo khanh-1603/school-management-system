@@ -1,8 +1,35 @@
 import { AlertCircle, Clock } from 'lucide-react';
 
-/**
- * UI thuần cho cụm màn hình Xác thực (AUTH-01, S-AUTH-INVALID, S-401).
- */
+function AppBrandLogo({ size = 32 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 36 36"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <rect width="36" height="36" rx="8" fill="#FFFFFF" fillOpacity="0.14" />
+      <path
+        d="M8 17L18 10L28 17"
+        stroke="#FFFFFF"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M11 19V25.5C11 26.05 11.45 26.5 12 26.5H18V19.5L11 19Z"
+        fill="#93C5FD"
+      />
+      <path
+        d="M25 19V25.5C25 26.05 24.55 26.5 24 26.5H18V19.5L25 19Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
+
 export default function LoginView({
   email,
   password,
@@ -27,85 +54,60 @@ export default function LoginView({
       : 'Đăng nhập';
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-surface">
-      {/* Cột trái — Brand Panel (ẩn trên mobile, hiện từ lg trở lên) */}
-      <aside className="hidden lg:flex lg:col-span-4 bg-primary-navy text-on-primary-navy p-page-desktop flex-col justify-between min-h-screen">
-        {/* Header thương hiệu */}
+    <div className="min-h-screen flex flex-col md:grid md:grid-cols-12 bg-surface">
+      {/* Mobile (< md) — Khung xanh trên đỉnh */}
+      <header className="md:hidden bg-primary-navy text-on-primary-navy px-6 pt-7 pb-6 flex flex-col gap-5">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded bg-white/15 flex items-center justify-center shrink-0">
-            <svg
-              className="w-5 h-5 text-on-primary-navy"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-            </svg>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-headline-md text-on-primary-navy">
+          <AppBrandLogo size={32} />
+          <div className="min-w-0">
+            <div className="font-title text-headline-md text-on-primary-navy leading-tight">
               Sổ liên lạc điện tử
-            </span>
-            <span className="text-label-md text-on-navy-secondary">
+            </div>
+            <div className="font-label text-title-md text-on-navy-secondary mt-0.5">
               Kết nối cùng gia đình
-            </span>
+            </div>
+          </div>
+        </div>
+        <p className="text-headline-md text-on-primary-navy">
+          Gia đình và nhà trường, cùng theo sát việc học.
+        </p>
+      </header>
+
+      {/* Tablet & Laptop (>= md) — Khung xanh cạnh bên, tỷ lệ 4:8 đồng nhất */}
+      <aside className="hidden md:flex md:col-span-4 bg-primary-navy text-on-primary-navy p-5 lg:p-page-desktop flex-col justify-between min-h-screen">
+        <div className="flex items-center gap-3 min-w-0">
+          <AppBrandLogo size={32} />
+          <div className="min-w-0">
+            <div className="font-title text-title-md text-on-primary-navy leading-tight">
+              Sổ liên lạc điện tử
+            </div>
+            <div className="font-label text-label-sm text-on-navy-secondary mt-0.5">
+              Kết nối cùng gia đình
+            </div>
           </div>
         </div>
 
-        {/* Khối thông điệp chính */}
-        <div className="max-w-lg my-auto py-12 flex flex-col gap-6">
-          <h2 className="text-display-lg text-on-primary-navy">
+        <div className="max-w-md my-auto py-8 flex flex-col gap-4 lg:gap-5">
+          <h2 className="text-headline-md lg:text-headline-lg text-on-primary-navy">
             Gia đình và nhà trường, cùng theo sát việc học.
           </h2>
-          <p className="text-title-md text-on-navy-secondary font-normal">
+          <p className="text-body-md text-on-navy-secondary">
             Một nơi để xem kết quả, theo dõi điểm danh và trao đổi thông tin nghỉ học.
           </p>
           <div className="h-px w-full bg-on-navy-secondary/25" />
-          <p className="text-body-strong text-on-primary-navy">
+          <p className="text-body-md font-medium text-on-primary-navy">
             Thông tin đúng người. Việc cần làm rõ ràng.
           </p>
         </div>
 
-        {/* Footer cột trái */}
         <div className="text-label-sm uppercase tracking-wider text-on-navy-secondary">
           CỔNG KẾT NỐI PHỤ HUYNH VÀ NHÀ TRƯỜNG
         </div>
       </aside>
 
-      {/* Cột phải — Form Panel */}
-      <main className="lg:col-span-8 flex items-center justify-center p-page-mobile md:p-page-desktop bg-surface">
-        <div className={`w-full max-w-md flex flex-col ${alert ? 'gap-6' : 'gap-8'}`}>
-          {/* Header gọn trên Mobile */}
-          <div className="flex lg:hidden items-center gap-3">
-            <div className="w-9 h-9 rounded bg-primary-navy flex items-center justify-center shrink-0">
-              <svg
-                className="w-5 h-5 text-on-primary-navy"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-              </svg>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-title-md text-text-primary">
-                Sổ liên lạc điện tử
-              </span>
-              <span className="text-label-sm text-text-secondary">
-                Kết nối cùng gia đình
-              </span>
-            </div>
-          </div>
-
-          {/* Tiêu đề form */}
+      {/* Form Panel — Căn giữa màn hình trên cả Mobile, Tablet & Laptop */}
+      <main className="flex-1 md:col-span-8 flex items-center justify-center px-6 py-8 md:p-page-desktop bg-surface">
+        <div className={`w-full max-w-md flex flex-col ${alert ? 'gap-6' : 'gap-7'}`}>
           <div className="flex flex-col gap-1.5">
             <h1 className="text-headline-lg text-text-primary">Đăng nhập</h1>
             <p className="text-body-md text-text-secondary">
@@ -113,15 +115,13 @@ export default function LoginView({
             </p>
           </div>
 
-          {/* Banner thông báo (S-AUTH-INVALID / S-401 / Lỗi mạng / Khóa) */}
           {alert && (
             <div
               role="alert"
-              className={`rounded p-4 border flex items-start gap-3 ${
-                alert.variant === 'warning'
-                  ? 'bg-warning-soft border-warning/30 text-on-warning-soft'
-                  : 'bg-danger-soft border-danger/30 text-on-danger-soft'
-              }`}
+              className={`rounded p-4 border flex items-start gap-3 ${alert.variant === 'warning'
+                ? 'bg-warning-soft border-warning/30 text-on-warning-soft'
+                : 'bg-danger-soft border-danger/30 text-on-danger-soft'
+                }`}
             >
               {alert.variant === 'warning' ? (
                 <Clock className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
@@ -135,9 +135,7 @@ export default function LoginView({
             </div>
           )}
 
-          {/* Form đăng nhập */}
           <form onSubmit={onSubmit} autoComplete="on" noValidate className="flex flex-col gap-5">
-            {/* Email */}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="login-email" className="text-label-md text-text-primary">
                 Email <span className="text-danger">*</span>
@@ -154,11 +152,10 @@ export default function LoginView({
                 aria-invalid={emailError ? 'true' : undefined}
                 aria-describedby={emailError ? 'login-email-error' : undefined}
                 placeholder="name@actvn.edu.vn"
-                className={`h-control-height w-full px-3 rounded bg-surface text-body-md text-text-primary placeholder:text-text-muted focus:outline-none ${
-                  emailError
-                    ? 'border-2 border-danger'
-                    : 'border border-border-strong focus:border-2 focus:border-primary-navy'
-                }`}
+                className={`h-control-height w-full px-3 rounded bg-surface text-body-md text-text-primary placeholder:text-text-muted focus:outline-none ${emailError
+                  ? 'border-2 border-danger'
+                  : 'border border-border-strong focus:border-2 focus:border-primary-navy'
+                  }`}
               />
               {emailError && typeof emailError === 'string' && (
                 <p id="login-email-error" className="text-label-sm text-danger">
@@ -167,7 +164,6 @@ export default function LoginView({
               )}
             </div>
 
-            {/* Mật khẩu */}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="login-password" className="text-label-md text-text-primary">
                 Mật khẩu <span className="text-danger">*</span>
@@ -185,11 +181,10 @@ export default function LoginView({
                   aria-invalid={passwordError ? 'true' : undefined}
                   aria-describedby={passwordError ? 'login-password-error' : undefined}
                   placeholder={isSessionExpired ? 'Nhập lại mật khẩu' : ''}
-                  className={`h-control-height w-full pl-3 pr-16 rounded bg-surface text-body-md text-text-primary placeholder:text-text-muted focus:outline-none ${
-                    passwordError
-                      ? 'border-2 border-danger'
-                      : 'border border-border-strong focus:border-2 focus:border-primary-navy'
-                  }`}
+                  className={`h-control-height w-full pl-3 pr-16 rounded bg-surface text-body-md text-text-primary placeholder:text-text-muted focus:outline-none ${passwordError
+                    ? 'border-2 border-danger'
+                    : 'border border-border-strong focus:border-2 focus:border-primary-navy'
+                    }`}
                 />
                 <button
                   type="button"
@@ -206,7 +201,6 @@ export default function LoginView({
               )}
             </div>
 
-            {/* Nút Submit */}
             <button
               type="submit"
               disabled={isSubmitting || isLocked}
@@ -216,7 +210,6 @@ export default function LoginView({
             </button>
           </form>
 
-          {/* Dòng hỗ trợ */}
           <p className="text-label-md text-text-secondary text-center">
             Cần hỗ trợ tài khoản? Vui lòng liên hệ nhà trường.
           </p>

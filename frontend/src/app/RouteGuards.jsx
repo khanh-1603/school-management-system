@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { getHomePathByRole } from '../constants/roles';
-import { ForbiddenPage } from '../pages/StatusPages';
+import ForbiddenPage from '../pages/StatusPages';
 
 /**
  * Màn hình chờ hoặc báo lỗi kết nối trong lúc kiểm tra phiên ban đầu.
