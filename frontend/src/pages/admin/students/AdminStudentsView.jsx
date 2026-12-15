@@ -74,9 +74,9 @@ export default function AdminStudentsView({
 
             <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-5">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
-                    {/* Div 1: 2 khung lọc cùng 1 dòng — mobile chia tỷ lệ 40% (tên) / 60% (lớp) */}
-                    <div className="flex items-end gap-2 sm:gap-3 w-full md:w-auto md:flex-1 min-w-0">
-                        <label className="flex flex-col gap-1.5 flex-[2] min-w-0 sm:flex-initial sm:w-60">
+                    {/* Div 1: Mobile chia đều 50/50 (grid-cols-2) | Tablet & Laptop giữ chiều rộng cố định */}
+                    <div className="grid grid-cols-2 sm:flex sm:items-end gap-2 sm:gap-3 w-full md:w-auto md:flex-1 min-w-0">
+                        <label className="flex flex-col gap-1.5 min-w-0 sm:w-60">
                             <span className="font-label text-label-md text-text-primary">Tìm học sinh</span>
                             <div className="relative flex items-center">
                                 <Search className="w-4 h-4 text-text-secondary absolute left-2.5 sm:left-3 pointer-events-none" />
@@ -90,7 +90,7 @@ export default function AdminStudentsView({
                             </div>
                         </label>
 
-                        <div className="flex flex-col gap-1.5 flex-[3] min-w-0 sm:flex-initial sm:w-64">
+                        <div className="flex flex-col gap-1.5 min-w-0 sm:w-64">
                             <span className="font-label text-label-md text-text-primary">Lớp</span>
                             <SearchableSelect
                                 options={classOptions}
