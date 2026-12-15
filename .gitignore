@@ -40,3 +40,5 @@ backend/target/
 backend/data/
 *.db
 *.log
+
+frontend/review_bundle.txt

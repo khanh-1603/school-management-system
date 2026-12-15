@@ -73,28 +73,33 @@ export default function AdminUsersView({
             )}
 
             <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-5">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-wrap lg:items-end justify-between gap-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-4 flex-1">
-                        <label className="flex flex-col gap-1.5 lg:w-80">
+                {/* Hàng thanh công cụ: Bộ lọc bên trái + Nút tạo bên phải */}
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                    {/* Cụm bên trái: các ô lọc co gọn theo nội dung, tự xuống hàng khi hết chỗ */}
+                    <div className="flex flex-wrap items-end gap-3">
+                        {/* Ô tìm kiếm: chỉnh w-56 / w-64 / sm:w-72 tùy độ dài bạn muốn */}
+                        <label className="flex flex-col gap-1.5 w-60 sm:w-72">
                             <span className="font-label text-label-md text-text-primary">Tìm tài khoản</span>
                             <div className="relative flex items-center">
-                                <Search className="w-5 h-5 text-text-secondary absolute left-3 pointer-events-none" />
+                                <Search className="w-4 h-4 text-text-secondary absolute left-3 pointer-events-none" />
                                 <input
                                     type="search"
                                     value={searchInput}
                                     onChange={(e) => onSearchInputChange(e.target.value)}
                                     placeholder="Nhập tên hoặc email"
-                                    className="w-full h-control-height pl-10 pr-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-2 focus:border-primary-navy outline-none"
+                                    className="w-full h-control-height pl-9 pr-3 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-2 focus:border-primary-navy focus:ring-0 outline-none"
                                 />
                             </div>
                         </label>
 
-                        <label className="flex flex-col gap-1.5 lg:w-52">
+                        {/* Dropdown Vai trò: w-fit giúp khung tự ôm sát chữ "Phụ huynh" */}
+                        {/* Dropdown Vai trò */}
+                        <label className="flex flex-col gap-1.5 w-fit">
                             <span className="font-label text-label-md text-text-primary">Vai trò</span>
                             <select
                                 value={roleFilter}
                                 onChange={(e) => onRoleChange(e.target.value)}
-                                className="w-full h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy outline-none"
+                                className="w-fit h-control-height pl-3.5 pr-8 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary focus:border-2 focus:border-primary-navy focus:ring-0 outline-none cursor-pointer"
                             >
                                 {ROLE_FILTER_OPTIONS.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -105,13 +110,14 @@ export default function AdminUsersView({
                         </label>
                     </div>
 
+                    {/* Nút hành động: w-fit + self-start để Mobile không kéo dài 100%, Tablet không phình to */}
                     <button
                         type="button"
                         onClick={onOpenCreate}
-                        className="h-control-height px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                        className="w-fit self-start md:self-auto shrink-0 h-control-height px-4 sm:px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover font-body text-body-strong inline-flex items-center gap-2 cursor-pointer"
                     >
-                        <UserPlus className="w-5 h-5" />
-                        <span className="font-body text-body-strong">Tạo tài khoản</span>
+                        <UserPlus className="w-4 h-4" />
+                        <span>Tạo tài khoản</span>
                     </button>
                 </div>
 

@@ -17,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import vn.actvn.school_management_system.attendance.dto.AttendanceBatchRequest;
-import vn.actvn.school_management_system.attendance.dto.AttendanceHistoryItem;
-import vn.actvn.school_management_system.attendance.dto.ClassAttendanceItem;
 import vn.actvn.school_management_system.auth.AuthUser;
 import vn.actvn.school_management_system.common.response.ApiResponse;
 
