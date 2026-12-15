@@ -14,10 +14,10 @@ const AUDIT_TABLE_COLUMNS = [
 ];
 
 const SECONDARY_BUTTON_CLASS =
-  'h-control-height px-5 rounded bg-soft-blue text-text-primary border border-border-strong hover:bg-primary-blue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-navy font-body text-body-strong inline-flex items-center justify-center gap-2 transition-colors duration-state-change cursor-pointer';
+  'w-fit h-control-height px-3.5 sm:px-5 rounded bg-soft-blue text-text-primary border border-border-strong hover:bg-primary-blue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-navy font-body text-body-strong inline-flex items-center justify-center gap-2 transition-colors duration-state-change cursor-pointer disabled:opacity-50';
 
 const PRIMARY_BUTTON_CLASS =
-  'h-control-height px-5 rounded bg-primary-blue hover:bg-primary-blue-hover text-on-primary-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-navy font-body text-body-strong inline-flex items-center justify-center gap-2 transition-colors duration-state-change cursor-pointer';
+  'w-fit h-control-height px-4 sm:px-5 rounded bg-primary-blue hover:bg-primary-blue-hover text-on-primary-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-navy font-body text-body-strong inline-flex items-center justify-center gap-2 transition-colors duration-state-change cursor-pointer';
 
 /**
  * Danh sách lựa chọn bộ lọc Hành động khớp với giá trị Backend lưu trong `audit_logs.action`.
@@ -95,94 +95,95 @@ export default function AdminAuditLogsView({
       {/* Thanh bộ lọc nhật ký */}
       <section
         aria-label="Bộ lọc nhật ký hệ thống"
-        className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-4"
+        className="bg-surface border border-border rounded-md p-3.5 sm:p-6"
       >
-        <form
-          onSubmit={onApplyFilters}
-          className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"
-        >
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-text-secondary">Hành động</span>
-            <select
-              value={draftFilters.action}
-              onChange={(event) => onChangeDraftFilter?.('action', event.target.value)}
-              className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change cursor-pointer"
-            >
-              {ACTION_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        <form onSubmit={onApplyFilters} className="flex flex-col gap-4">
+          {/* Mobile: 2 hàng (grid-cols-2) | Tablet & Laptop: 1 hàng ngang (md:grid-cols-4) */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5">
+            <label className="flex flex-col gap-1.5 min-w-0">
+              <span className="font-label text-label-md text-text-primary">Hành động</span>
+              <select
+                value={draftFilters.action}
+                onChange={(e) => onChangeDraftFilter?.('action', e.target.value)}
+                className="w-full h-control-height px-2.5 sm:px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary focus:border-2 focus:border-primary-navy focus:ring-0 outline-none cursor-pointer"
+              >
+                {ACTION_FILTER_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-text-secondary">Đối tượng</span>
-            <select
-              value={draftFilters.entityType}
-              onChange={(event) => onChangeDraftFilter?.('entityType', event.target.value)}
-              className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary truncate whitespace-nowrap overflow-hidden focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change cursor-pointer"
-            >
-              {ENTITY_TYPE_FILTER_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label className="flex flex-col gap-1.5 min-w-0">
+              <span className="font-label text-label-md text-text-primary">Đối tượng</span>
+              <select
+                value={draftFilters.entityType}
+                onChange={(e) => onChangeDraftFilter?.('entityType', e.target.value)}
+                className="w-full h-control-height px-2.5 sm:px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary focus:border-2 focus:border-primary-navy focus:ring-0 outline-none cursor-pointer"
+              >
+                {ENTITY_TYPE_FILTER_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-text-secondary">Từ ngày</span>
-            <input
-              type="date"
-              value={draftFilters.from}
-              onChange={(event) => onChangeDraftFilter?.('from', event.target.value)}
-              className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md tabular-nums text-text-primary focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change"
-            />
-          </label>
+            <label className="flex flex-col gap-1.5 min-w-0">
+              <span className="font-label text-label-md text-text-primary">Từ ngày</span>
+              <input
+                type="date"
+                value={draftFilters.fromDate}
+                onChange={(e) => onChangeDraftFilter?.('fromDate', e.target.value)}
+                className="w-full h-control-height px-2.5 sm:px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary focus:border-2 focus:border-primary-navy focus:ring-0 outline-none"
+              />
+            </label>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="font-label text-label-md text-text-secondary">Đến ngày</span>
-            <input
-              type="date"
-              value={draftFilters.to}
-              onChange={(event) => onChangeDraftFilter?.('to', event.target.value)}
-              className="h-control-height px-3.5 rounded border border-border-strong bg-surface font-body text-body-md tabular-nums text-text-primary focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change"
-            />
-          </label>
+            <label className="flex flex-col gap-1.5 min-w-0">
+              <span className="font-label text-label-md text-text-primary">Đến ngày</span>
+              <input
+                type="date"
+                value={draftFilters.toDate}
+                onChange={(e) => onChangeDraftFilter?.('toDate', e.target.value)}
+                className="w-full h-control-height px-2.5 sm:px-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary focus:border-2 focus:border-primary-navy focus:ring-0 outline-none"
+              />
+            </label>
+          </div>
 
-          <div className="md:col-span-2 xl:col-span-4 pt-1 flex items-center justify-between gap-3 flex-wrap">
-            {filterValidationError ? (
-              <span role="alert" className="font-label text-body-md text-danger-strong">
-                {filterValidationError}
-              </span>
-            ) : (
-              <span className="font-label text-body-md text-text-secondary">
-                Hiển thị {items.length} bản ghi gần nhất
-              </span>
-            )}
+          {filterValidationError && (
+            <p role="alert" className="font-body text-body-sm text-danger">
+              {filterValidationError}
+            </p>
+          )}
 
-            <div className="flex items-center gap-3 flex-wrap ml-auto">
+          {/* Hàng thông tin số bản ghi + cụm 3 nút hành động */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-border">
+            <p className="font-body text-body-sm text-text-secondary">
+              Hiển thị {items.length} bản ghi gần nhất
+            </p>
+
+            <div className="flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
-                disabled={isRefetching}
                 onClick={onReload}
-                className={`${SECONDARY_BUTTON_CLASS} disabled:opacity-50`}
+                disabled={isRefetching}
+                className={SECONDARY_BUTTON_CLASS}
               >
                 Tải lại
               </button>
+
               <button
                 type="button"
-                disabled={isRefetching}
                 onClick={onResetFilters}
-                className={`${SECONDARY_BUTTON_CLASS} disabled:opacity-50`}
+                className={SECONDARY_BUTTON_CLASS}
               >
                 Xóa lọc
               </button>
+
               <button
                 type="submit"
-                disabled={isRefetching}
-                className={`${PRIMARY_BUTTON_CLASS} disabled:opacity-50`}
+                className={PRIMARY_BUTTON_CLASS}
               >
                 Áp dụng lọc
               </button>
@@ -291,7 +292,6 @@ export default function AdminAuditLogsView({
       </div>
 
       {/* Modal Chi tiết nhật ký (A-07-DETAIL) */}
-      {/* Modal Chi tiết nhật ký (A-07-DETAIL) */}
       {selectedLog && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-text-primary/50 p-3 sm:p-4"
@@ -335,9 +335,9 @@ export default function AdminAuditLogsView({
             </div>
 
             {/* Nội dung cuộn riêng */}
-            <div className="p-4 sm:p-6 overflow-y-auto flex-1 flex flex-col gap-5">
-              {/* Metadata: Mobile 1 cột · Tablet 2 cột · Laptop/Desktop 4 cột co giãn theo độ rộng chữ */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.7fr)_minmax(0,0.7fr)] gap-4 bg-background border border-border rounded p-3.5 sm:p-4">
+            <div className="p-3.5 sm:p-6 overflow-y-auto flex-1 flex flex-col gap-3.5 sm:gap-5">
+              {/* Metadata: Thu gọn khoảng cách 2 cột trên mobile, 4 cột trên laptop */}
+              <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)_minmax(0,1.7fr)_minmax(0,0.7fr)] gap-x-3 gap-y-2 sm:gap-4 bg-background border border-border rounded p-3 sm:p-4">
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-label text-label-sm text-text-secondary">
                     Người thực hiện
@@ -360,24 +360,24 @@ export default function AdminAuditLogsView({
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-label text-label-sm text-text-secondary">ID đối tượng</span>
-                  <span className="font-body text-body-md tabular-nums text-text-primary">
+                  <span className="font-body text-body-md tabular-nums text-text-primary break-words">
                     {selectedEntityId}
                   </span>
                 </div>
               </div>
 
               {/* Old vs New Values Diff */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-2 min-w-0">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="font-label text-label-md text-text-primary">
-                      Giá trị cũ (oldValue)
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+                <div className="flex flex-col gap-1.5 sm:gap-2 min-w-0">
+                  <div className="flex flex-row items-center justify-between gap-1.5">
+                    <span className="font-label text-label-md text-text-primary truncate">
+                      Giá trị cũ
                     </span>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-background text-text-secondary border border-border font-label text-label-sm whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-background text-text-secondary border border-border font-label text-label-sm whitespace-nowrap shrink-0">
                       Trước thay đổi
                     </span>
                   </div>
-                  <div className="bg-background border border-border rounded p-3.5 font-body text-body-md text-text-secondary flex flex-col gap-1.5 min-h-[96px] break-all">
+                  <div className="flex-1 bg-background border border-border rounded p-2.5 sm:p-3.5 font-body text-body-md text-text-secondary flex flex-col gap-1 min-h-[76px] sm:min-h-[96px] break-words">
                     {diffData.oldLines.length > 0 ? (
                       diffData.oldLines.map((line, index) => <div key={index}>{line}</div>)
                     ) : (
@@ -386,16 +386,16 @@ export default function AdminAuditLogsView({
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2 min-w-0">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="font-label text-label-md text-text-primary">
-                      Giá trị mới (newValue)
+                <div className="flex flex-col gap-1.5 sm:gap-2 min-w-0">
+                  <div className="flex flex-row items-center justify-between gap-1.5">
+                    <span className="font-label text-label-md text-text-primary truncate">
+                      Giá trị mới
                     </span>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-info-soft text-on-info-soft border border-info/30 font-label text-label-sm whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-info-soft text-on-info-soft border border-info/30 font-label text-label-sm whitespace-nowrap shrink-0">
                       Sau thay đổi
                     </span>
                   </div>
-                  <div className="bg-info-soft border border-info/30 rounded p-3.5 font-body text-body-md text-on-info-soft flex flex-col gap-1.5 min-h-[96px] break-all">
+                  <div className="flex-1 bg-info-soft border border-info/30 rounded p-2.5 sm:p-3.5 font-body text-body-md text-on-info-soft flex flex-col gap-1 min-h-[76px] sm:min-h-[96px] break-words">
                     {diffData.newLines.length > 0 ? (
                       diffData.newLines.map((line, index) => <div key={index}>{line}</div>)
                     ) : (

@@ -11,6 +11,7 @@ import { handleLayoutFetchError } from '../../../layouts/layoutErrorHandler';
 import { createClass, getAdminClasses, updateClass } from '../../../services/classroomService';
 import { getUsers } from '../../../services/userService';
 import AdminClassesView from './AdminClassesView';
+import { normalizeSearchText } from '../../../utils/searchText';
 
 const CLASS_COLUMNS = ['Tên lớp', 'Mã lớp', 'Khóa học', 'Giáo viên chủ nhiệm', 'Thao tác'];
 
@@ -59,6 +60,7 @@ export default function AdminClassesPage() {
         return () => clearTimeout(timer);
     }, [searchInput, searchQuery, searchParams, setSearchParams]);
 
+    // Tải toàn bộ danh sách lớp một lần, lọc tiếng Việt tức thì ở client
     useEffect(() => {
         const controller = new AbortController();
         setError(null);
@@ -66,7 +68,7 @@ export default function AdminClassesPage() {
         else setIsRefetching(true);
 
         Promise.all([
-            getAdminClasses({ search: searchQuery }, { signal: controller.signal }),
+            getAdminClasses({}, { signal: controller.signal }),
             getUsers({ role: 'TEACHER' }, { signal: controller.signal }),
         ])
             .then(([classRes, teacherRes]) => {
@@ -96,7 +98,7 @@ export default function AdminClassesPage() {
             });
 
         return () => controller.abort();
-    }, [searchQuery, reloadTick, clearSession]);
+    }, [reloadTick, clearSession]);
 
     const teacherNameById = useMemo(() => {
         const map = new Map();
@@ -121,6 +123,18 @@ export default function AdminClassesPage() {
             }),
         [classes, teacherNameById]
     );
+
+    const filteredClasses = useMemo(() => {
+        const keyword = normalizeSearchText(searchInput);
+        if (!keyword) return normalizedClasses;
+
+        return normalizedClasses.filter((item) => {
+            const target = normalizeSearchText(
+                `${item.name} ${item.classCode} ${item.schoolYear} ${item.homeroomTeacherName}`
+            );
+            return target.includes(keyword);
+        });
+    }, [normalizedClasses, searchInput]);
 
     const handleResetSearch = useCallback(() => {
         setSearchInput('');
@@ -225,7 +239,7 @@ export default function AdminClassesPage() {
 
     return (
         <AdminClassesView
-            classes={normalizedClasses}
+            classes={filteredClasses}
             teachers={teachers}
             searchInput={searchInput}
             onSearchInputChange={setSearchInput}

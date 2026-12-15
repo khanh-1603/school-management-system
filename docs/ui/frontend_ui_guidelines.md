@@ -193,3 +193,25 @@ h-control-height px-5 rounded bg-red-600 text-white hover:bg-red-700 font-body t
 * [ ] Dùng đúng padding chuẩn (`p-3.5 sm:p-6` cho `<section>`, `px-3 py-2.5 sm:px-5 sm:py-3.5` cho bảng) và `flex-1 min-w-0` cho bộ lọc để không tràn ngang trên Tablet `768px` hay chật trên Mobile S `320px`.
 * [ ] Dùng `<SearchableSelect />` cho danh sách lớn; bảng dùng `text-body-strong` / `text-body-md tabular-nums` (không dùng `font-mono`).
 * [ ] Khóa nút bấm (`disabled`) khi đang gửi request ghi và xử lý đủ các trạng thái qua `components/status`.
+
+
+## Quy ước bổ sung sau rà soát Admin (A-01 -> A-07)
+
+### 1. Tìm kiếm phía Client (`src/utils/searchText.js`)
+- Chỉ gọi API tải danh sách 1 lần (khi vào trang, đổi bộ lọc chính hoặc bấm `Tải lại`), lọc từ khóa trực tiếp trên mảng state ở FE, không debounce gọi lại API khi gõ tìm kiếm.
+- Dùng `normalizeSearchText(value)` (`String(value ?? '').normalize('NFC').toLowerCase().trim()`): giữ nguyên dấu tiếng Việt, phân biệt rõ `d` và `đ`.
+
+### 2. Component `SearchableSelect`
+- Dùng chung `normalizeSearchText` từ `utils/searchText`.
+- Mục chọn mặc định (`emptyOptionLabel`, ví dụ `Tất cả lớp`, `Tất cả học sinh`) phải có cùng padding (`px-3.5 py-4`), cỡ chữ (`font-body text-body-strong`) và icon `Check` (`text-primary-blue`) đồng bộ với các lựa chọn bên dưới.
+
+### 3. Bố cục thanh công cụ (Toolbar) & Bộ lọc Responsive
+- **1 ô tìm kiếm + 1 nút hành động (như A-03):** Nằm chung **1 hàng ngang** trên mọi thiết bị (`flex items-end justify-between gap-2 sm:gap-4`), ô input `flex-1 min-w-0`, nút `w-fit shrink-0`.
+- **2 ô lọc + 1 nút hành động (như A-01, A-04, A-05, A-06):** Tách thành 2 `div` (`flex flex-col md:flex-row md:items-end justify-between gap-3`):
+  - **Mobile (`< 768px`):** 2 hàng — hàng trên gồm 2 ô lọc nằm chung 1 dòng (chia đều `grid-cols-2` với 2 dropdown, hoặc tỷ lệ `flex-[2]` / `flex-[3]` khi có dropdown tên dài); hàng dưới là nút `w-fit` neo góc phải (`flex justify-end md:block shrink-0`).
+  - **Tablet & Laptop (`>= 768px`, mốc `md`):** Tự xếp thẳng thành **1 hàng ngang**.
+- **4 ô lọc (như A-07):** Mobile xếp **2 hàng** (`grid-cols-2`), từ Tablet (`md`) trở lên xếp **1 hàng ngang** (`md:grid-cols-4`).
+
+### 4. Modal chi tiết trên Mobile
+- Khối metadata chia 2 cột ngay từ mobile (`grid-cols-2`) để tiết kiệm chiều cao.
+- Khối đối chiếu trước/sau (`oldValue` / `newValue`) xếp **1 hàng 2 cột** (`grid-cols-2`), dùng `break-words`, tiêu đề và badge trạng thái nằm cùng 1 hàng ngang (`flex-row items-center justify-between`).

@@ -82,9 +82,10 @@ export default function AdminParentLinksView({
             )}
 
             <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-4 sm:gap-5">
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                    <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4 flex-1 min-w-0">
-                        <div className="flex flex-col gap-1.5 flex-1 min-w-0 lg:max-w-xs">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                    {/* Div 1: 2 dropdown lọc luôn nằm chung 1 dòng trên cả mobile, tablet và laptop */}
+                    <div className="grid grid-cols-2 md:flex md:items-end gap-2 sm:gap-3 w-full md:w-auto md:flex-1 min-w-0">
+                        <div className="flex flex-col gap-1.5 min-w-0 md:w-60 lg:w-64">
                             <span className="font-label text-label-md text-text-primary">Phụ huynh</span>
                             <SearchableSelect
                                 options={parentOptions}
@@ -94,7 +95,7 @@ export default function AdminParentLinksView({
                             />
                         </div>
 
-                        <div className="flex flex-col gap-1.5 flex-1 min-w-0 lg:max-w-xs">
+                        <div className="flex flex-col gap-1.5 min-w-0 md:w-60 lg:w-64">
                             <span className="font-label text-label-md text-text-primary">Học sinh</span>
                             <SearchableSelect
                                 options={studentOptions}
@@ -105,14 +106,17 @@ export default function AdminParentLinksView({
                         </div>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={onOpenCreate}
-                        className="h-control-height px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover active:ring-2 active:ring-primary-navy transition-colors duration-state-change inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                    >
-                        <Link2 className="w-5 h-5" />
-                        <span className="font-body text-body-strong">Tạo liên kết</span>
-                    </button>
+                    {/* Div 2: Mobile xuống hàng 2 neo sát góc phải; từ Tablet (md) trở lên nằm cùng 1 hàng */}
+                    <div className="flex justify-end md:block shrink-0">
+                        <button
+                            type="button"
+                            onClick={onOpenCreate}
+                            className="w-fit h-control-height px-4 sm:px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover active:ring-2 active:ring-primary-navy transition-colors duration-state-change inline-flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <Link2 className="w-4 h-4" />
+                            <span className="font-body text-body-strong">Tạo liên kết</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div

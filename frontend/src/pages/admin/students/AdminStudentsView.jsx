@@ -73,23 +73,24 @@ export default function AdminStudentsView({
             )}
 
             <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-5">
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                    <div className="flex flex-col sm:flex-row sm:items-end gap-4 flex-1">
-                        <label className="flex flex-col gap-1.5 flex-1 sm:max-w-md">
+                <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                    {/* Div 1: 2 khung lọc cùng 1 dòng — mobile chia tỷ lệ 40% (tên) / 60% (lớp) */}
+                    <div className="flex items-end gap-2 sm:gap-3 w-full md:w-auto md:flex-1 min-w-0">
+                        <label className="flex flex-col gap-1.5 flex-[2] min-w-0 sm:flex-initial sm:w-60">
                             <span className="font-label text-label-md text-text-primary">Tìm học sinh</span>
                             <div className="relative flex items-center">
-                                <Search className="w-5 h-5 text-text-secondary absolute left-3 pointer-events-none" />
+                                <Search className="w-4 h-4 text-text-secondary absolute left-2.5 sm:left-3 pointer-events-none" />
                                 <input
                                     type="search"
                                     value={searchInput}
                                     onChange={(e) => onSearchInputChange(e.target.value)}
-                                    placeholder="Nhập tên hoặc mã học sinh"
-                                    className="w-full h-control-height pl-10 pr-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change"
+                                    placeholder="Tên, mã HS"
+                                    className="w-full h-control-height pl-8 sm:pl-9 pr-2.5 sm:pr-3 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change"
                                 />
                             </div>
                         </label>
 
-                        <div className="flex flex-col gap-1.5 w-full sm:w-64">
+                        <div className="flex flex-col gap-1.5 flex-[3] min-w-0 sm:flex-initial sm:w-64">
                             <span className="font-label text-label-md text-text-primary">Lớp</span>
                             <SearchableSelect
                                 options={classOptions}
@@ -100,14 +101,17 @@ export default function AdminStudentsView({
                         </div>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={onOpenCreate}
-                        className="h-control-height px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover active:ring-2 active:ring-primary-navy transition-colors duration-state-change inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
-                    >
-                        <UserPlus className="w-5 h-5" />
-                        <span className="font-body text-body-strong">Tạo học sinh</span>
-                    </button>
+                    {/* Div 2: Nút tạo học sinh cố định góc phải bên dưới trên mobile, ngang hàng trên tablet/laptop */}
+                    <div className="flex justify-end md:block shrink-0">
+                        <button
+                            type="button"
+                            onClick={onOpenCreate}
+                            className="w-fit h-control-height px-4 sm:px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover active:ring-2 active:ring-primary-navy transition-colors duration-state-change inline-flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <UserPlus className="w-4 h-4" />
+                            <span className="font-body text-body-strong">Tạo học sinh</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div

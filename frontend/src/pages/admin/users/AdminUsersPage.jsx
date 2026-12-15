@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../app/AuthContext';
 import {
@@ -9,6 +9,7 @@ import {
 } from '../../../components/status';
 import { handleLayoutFetchError } from '../../../layouts/layoutErrorHandler';
 import { createUser, getUsers, updateUser } from '../../../services/userService';
+import { normalizeSearchText } from '../../../utils/searchText';
 import AdminUsersView from './AdminUsersView';
 
 export default function AdminUsersPage() {
@@ -18,9 +19,8 @@ export default function AdminUsersPage() {
     const [searchParams, setSearchParams] = useSearchParams();
 
     const roleFilter = searchParams.get('role') || '';
-    const searchQuery = searchParams.get('search') || '';
 
-    const [searchInput, setSearchInput] = useState(searchQuery);
+    const [searchInput, setSearchInput] = useState('');
     const [users, setUsers] = useState([]);
     const [isInitialLoading, setIsInitialLoading] = useState(true);
     const [isRefetching, setIsRefetching] = useState(false);
@@ -35,29 +35,14 @@ export default function AdminUsersPage() {
     const hasLoadedOnceRef = useRef(false);
     const refetch = useCallback(() => setReloadTick((n) => n + 1), []);
 
-    useEffect(() => {
-        setSearchInput(searchQuery);
-    }, [searchQuery]);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            const trimmed = searchInput.trim();
-            if (trimmed === searchQuery) return;
-            const next = new URLSearchParams(searchParams);
-            if (trimmed) next.set('search', trimmed);
-            else next.delete('search');
-            setSearchParams(next, { replace: true });
-        }, 300);
-        return () => clearTimeout(timer);
-    }, [searchInput, searchQuery, searchParams, setSearchParams]);
-
+    // Chỉ gọi API 1 lần (hoặc khi đổi vai trò / bấm tải lại)
     useEffect(() => {
         const controller = new AbortController();
         setError(null);
         if (!hasLoadedOnceRef.current) setIsInitialLoading(true);
         else setIsRefetching(true);
 
-        getUsers({ role: roleFilter, search: searchQuery }, { signal: controller.signal })
+        getUsers({ role: roleFilter }, { signal: controller.signal })
             .then((res) => {
                 setUsers(res?.items || []);
                 hasLoadedOnceRef.current = true;
@@ -73,7 +58,17 @@ export default function AdminUsersPage() {
             });
 
         return () => controller.abort();
-    }, [roleFilter, searchQuery, reloadTick, clearSession]);
+    }, [roleFilter, reloadTick, clearSession]);
+
+    // Lọc trực tiếp mảng users tại FE
+    const filteredUsers = useMemo(() => {
+        const keyword = normalizeSearchText(searchInput);
+        if (!keyword) return users;
+
+        return users.filter((item) =>
+            normalizeSearchText(`${item.fullName ?? ''} ${item.email ?? ''}`).includes(keyword)
+        );
+    }, [users, searchInput]);
 
     const handleRoleChange = (nextRole) => {
         const next = new URLSearchParams(searchParams);
@@ -156,7 +151,7 @@ export default function AdminUsersPage() {
 
     return (
         <AdminUsersView
-            users={users}
+            users={filteredUsers}
             currentUserId={user?.id}
             roleFilter={roleFilter}
             searchInput={searchInput}

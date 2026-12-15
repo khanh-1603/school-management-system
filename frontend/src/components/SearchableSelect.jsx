@@ -1,16 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
-
-// Chuẩn hóa chuỗi tiếng Việt không dấu để lọc nhanh
-function normalizeText(value) {
-    return String(value || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'D')
-        .toLowerCase()
-        .trim();
-}
+import { normalizeSearchText } from '../utils/searchText';
 
 export default function SearchableSelect({
     options = [],
@@ -45,10 +35,10 @@ export default function SearchableSelect({
 
     // Lọc danh sách theo từ khóa đang gõ
     const filteredOptions = useMemo(() => {
-        const keyword = normalizeText(query);
+        const keyword = normalizeSearchText(query);
         if (!isEditing || !keyword) return options;
         return options.filter((opt) => {
-            const target = normalizeText(
+            const target = normalizeSearchText(
                 `${opt.label || ''} ${opt.sublabel || ''} ${opt.searchText || ''}`
             );
             return target.includes(keyword);
@@ -266,13 +256,13 @@ export default function SearchableSelect({
                             aria-selected={!value}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => selectValue('')}
-                            className={`px-3.5 py-2.5 flex items-center justify-between gap-2 font-body text-body-md cursor-pointer transition-colors duration-state-change ${!value
-                                    ? 'bg-soft-blue text-on-soft-blue font-semibold'
-                                    : 'text-text-primary hover:bg-background'
+                            className={`px-3.5 py-4 flex items-center justify-between gap-2 cursor-pointer transition-colors duration-state-change ${!value
+                                ? 'bg-soft-blue text-on-soft-blue'
+                                : 'bg-surface text-text-primary hover:bg-background'
                                 }`}
                         >
-                            <span>{emptyOptionLabel}</span>
-                            {!value && <Check className="w-4 h-4 shrink-0" />}
+                            <span className="font-body text-body-strong truncate">{emptyOptionLabel}</span>
+                            {!value && <Check className="w-4 h-4 shrink-0 text-primary-blue" />}
                         </li>
                     )}
 
@@ -293,10 +283,10 @@ export default function SearchableSelect({
                                     onMouseEnter={() => setHighlightedIndex(idx)}
                                     onClick={() => selectValue(String(opt.value))}
                                     className={`px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer transition-colors duration-state-change ${isSelected
-                                            ? 'bg-soft-blue text-on-soft-blue'
-                                            : isHighlighted
-                                                ? 'bg-background text-text-primary'
-                                                : 'bg-surface text-text-primary hover:bg-background'
+                                        ? 'bg-soft-blue text-on-soft-blue'
+                                        : isHighlighted
+                                            ? 'bg-background text-text-primary'
+                                            : 'bg-surface text-text-primary hover:bg-background'
                                         }`}
                                 >
                                     <div className="min-w-0 flex flex-col">

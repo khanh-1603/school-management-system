@@ -10,16 +10,11 @@ import {
 import { handleLayoutFetchError } from '../../../layouts/layoutErrorHandler';
 import { getAdminClasses } from '../../../services/classroomService';
 import { createStudent, getAdminStudents, updateStudent } from '../../../services/studentService';
+import { normalizeSearchText } from '../../../utils/searchText';
 import AdminStudentsView from './AdminStudentsView';
 
 const STUDENT_COLUMNS = ['Mã học sinh', 'Họ và tên', 'Ngày sinh', 'Lớp', 'Thao tác'];
 
-/**
- * Chuẩn hóa chuỗi ngày sinh từ API (`YYYY-MM-DD` hoặc `DD/MM/YYYY`) sang `DD/MM/YYYY`.
- *
- * @param {string | null | undefined} rawDate Chuỗi ngày sinh từ API.
- * @returns {string} Ngày sinh định dạng `DD/MM/YYYY` hoặc `—`.
- */
 function formatDobForDisplay(rawDate) {
     if (!rawDate) return '—';
     const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(rawDate).trim());
@@ -29,22 +24,15 @@ function formatDobForDisplay(rawDate) {
     return String(rawDate).trim();
 }
 
-/**
- * Container điều phối dữ liệu, tìm kiếm, lọc theo lớp, lỗi layout và thao tác tạo/sửa
- * cho màn hình `A-04 · Hồ sơ học sinh`.
- *
- * @returns {import('react').JSX.Element} Màn hình trạng thái hoặc giao diện `AdminStudentsView`.
- */
 export default function AdminStudentsPage() {
     const navigate = useNavigate();
     const { user, onSwitchAccount } = useOutletContext() || {};
     const { clearSession } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
 
-    const searchQuery = searchParams.get('search') || '';
     const classFilter = searchParams.get('classId') || '';
 
-    const [searchInput, setSearchInput] = useState(searchQuery);
+    const [searchInput, setSearchInput] = useState('');
     const [students, setStudents] = useState([]);
     const [classes, setClasses] = useState([]);
     const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -60,22 +48,7 @@ export default function AdminStudentsPage() {
     const hasLoadedOnceRef = useRef(false);
     const refetch = useCallback(() => setReloadTick((n) => n + 1), []);
 
-    useEffect(() => {
-        setSearchInput(searchQuery);
-    }, [searchQuery]);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            const trimmed = searchInput.trim();
-            if (trimmed === searchQuery) return;
-            const next = new URLSearchParams(searchParams);
-            if (trimmed) next.set('search', trimmed);
-            else next.delete('search');
-            setSearchParams(next, { replace: true });
-        }, 300);
-        return () => clearTimeout(timer);
-    }, [searchInput, searchQuery, searchParams, setSearchParams]);
-
+    // Chỉ gọi API 1 lần (hoặc khi đổi bộ lọc lớp / bấm tải lại)
     useEffect(() => {
         const controller = new AbortController();
         setError(null);
@@ -83,7 +56,7 @@ export default function AdminStudentsPage() {
         else setIsRefetching(true);
 
         Promise.all([
-            getAdminStudents({ classId: classFilter, search: searchQuery }, { signal: controller.signal }),
+            getAdminStudents({ classId: classFilter }, { signal: controller.signal }),
             getAdminClasses({}, { signal: controller.signal }),
         ])
             .then(([studentRes, classRes]) => {
@@ -113,7 +86,7 @@ export default function AdminStudentsPage() {
             });
 
         return () => controller.abort();
-    }, [classFilter, searchQuery, reloadTick, clearSession]);
+    }, [classFilter, reloadTick, clearSession]);
 
     const classMap = useMemo(() => {
         const map = new Map();
@@ -144,6 +117,18 @@ export default function AdminStudentsPage() {
             }),
         [students, classMap]
     );
+
+    // Lọc trực tiếp danh sách học sinh tại FE
+    const filteredStudents = useMemo(() => {
+        const keyword = normalizeSearchText(searchInput);
+        if (!keyword) return normalizedStudents;
+
+        return normalizedStudents.filter((item) =>
+            normalizeSearchText(
+                `${item.studentCode ?? ''} ${item.fullName ?? ''} ${item.classCode ?? ''} ${item.className ?? ''}`
+            ).includes(keyword)
+        );
+    }, [normalizedStudents, searchInput]);
 
     const handleClassFilterChange = useCallback(
         (nextClassId) => {
@@ -251,7 +236,7 @@ export default function AdminStudentsPage() {
 
     return (
         <AdminStudentsView
-            students={normalizedStudents}
+            students={filteredStudents}
             classes={classes}
             searchInput={searchInput}
             classFilter={classFilter}

@@ -59,17 +59,17 @@ export default function AdminClassesView({
             )}
 
             <section className="bg-surface border border-border rounded-md p-3.5 sm:p-6 flex flex-col gap-5">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                    <label className="flex flex-col gap-1.5 flex-1 sm:max-w-md">
+                <div className="flex items-end justify-between gap-2 sm:gap-4">
+                    <label className="flex flex-col gap-1.5 flex-1 min-w-0 sm:max-w-md">
                         <span className="font-label text-label-md text-text-primary">Tìm lớp</span>
                         <div className="relative flex items-center">
-                            <Search className="w-5 h-5 text-text-secondary absolute left-3 pointer-events-none" />
+                            <Search className="w-4 h-4 sm:w-5 sm:h-5 text-text-secondary absolute left-3 pointer-events-none" />
                             <input
                                 type="search"
                                 value={searchInput}
                                 onChange={(e) => onSearchInputChange(e.target.value)}
                                 placeholder="Nhập tên hoặc mã lớp"
-                                className="w-full h-control-height pl-10 pr-3.5 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change"
+                                className="w-full h-control-height pl-9 sm:pl-10 pr-3 rounded border border-border-strong bg-surface font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-2 focus:border-primary-navy focus:ring-0 outline-none transition-colors duration-state-change"
                             />
                         </div>
                     </label>
@@ -77,9 +77,9 @@ export default function AdminClassesView({
                     <button
                         type="button"
                         onClick={onOpenCreate}
-                        className="h-control-height px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover active:ring-2 active:ring-primary-navy transition-colors duration-state-change inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                        className="w-fit shrink-0 h-control-height px-3.5 sm:px-5 rounded bg-primary-blue text-on-primary-blue hover:bg-primary-blue-hover active:ring-2 active:ring-primary-navy transition-colors duration-state-change inline-flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer"
                     >
-                        <Plus className="w-5 h-5" />
+                        <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
                         <span className="font-body text-body-strong">Tạo lớp</span>
                     </button>
                 </div>
