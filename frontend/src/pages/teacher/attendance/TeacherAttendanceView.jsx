@@ -156,7 +156,7 @@ export default function TeacherAttendanceView({
       )}
 
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label
               htmlFor="attendance-class"
@@ -302,7 +302,7 @@ export default function TeacherAttendanceView({
                             {student.fullName}
                           </td>
                           <td className="px-5 py-4">
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-col gap-2 w-full sm:w-auto sm:flex-row">
                               {ATTENDANCE_STATUSES.map((status) => {
                                 const isSelected =
                                   student.status === status.value;
@@ -352,7 +352,7 @@ export default function TeacherAttendanceView({
                       type="button"
                       onClick={onCancel}
                       disabled={!isDirty || isSaving}
-                      className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-full sm:w-auto min-h-11 rounded-md border border-gray-300 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Hủy thay đổi
                     </button>
@@ -366,7 +366,7 @@ export default function TeacherAttendanceView({
                         isRefetching ||
                         unmarkedCount > 0
                       }
-                      className="rounded-md bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="w-full sm:w-auto min-h-11 rounded-md bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isSaving ? "Đang lưu..." : "Lưu điểm danh"}
                     </button>
