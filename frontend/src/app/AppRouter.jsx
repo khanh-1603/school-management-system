@@ -5,7 +5,7 @@ import { GuestOnly, RequireAuth } from "./RouteGuards";
 import { LoginPage } from "../pages/LoginPage";
 import { NotFoundPage } from "../pages/StatusPages";
 import ParentAnnouncementsPage from "../pages/parent/announcements/ParentAnnouncementsPage";
-import StudentsPage from "../pages/parent/StudentsPage";
+import ParentGradesPage from "../pages/parent/grades/ParentGradesPage";
 import ParentStudentsPage from "../pages/parent/students/ParentStudentsPage";
 import ParentLeaveRequestsPage from "../pages/parent/leave-requests/ParentLeaveRequestsPage";
 import ParentAttendancePage from "../pages/parent/attendance/ParentAttendancePage";
@@ -76,7 +76,7 @@ export function AppRouter() {
               <Route path="students" element={<ParentStudentsPage />} />
               <Route path="attendance" element={<ParentAttendancePage />} />
               <Route path="leave-requests" element={<ParentLeaveRequestsPage />} />
-              <Route path="grades" element={<StudentsPage view="grades" />} />
+              <Route path="grades" element={<ParentGradesPage />} />
               <Route
                 path="timetable"
                 element={<ParentTimetablePage />}
