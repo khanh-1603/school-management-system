@@ -96,7 +96,10 @@ export async function request(path, { method = 'GET', params, body, signal } = {
   let payload = null;
   try {
     payload = await response.json();
-  } catch {
+  } catch (err) {
+    if (signal?.aborted || err?.name === 'AbortError') {
+      throw err;
+    }
     throw new ApiError('INTERNAL_ERROR', 'Phản hồi từ máy chủ không hợp lệ.', response.status);
   }
 
