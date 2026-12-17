@@ -7,6 +7,7 @@ import { NotFoundPage } from "../pages/StatusPages";
 import ParentAnnouncementsPage from "../pages/parent/announcements/ParentAnnouncementsPage";
 import StudentsPage from "../pages/parent/StudentsPage";
 import ParentStudentsPage from "../pages/parent/students/ParentStudentsPage";
+import ParentLeaveRequestsPage from "../pages/parent/leave-requests/ParentLeaveRequestsPage";
 
 import TeacherClassesPage from "../pages/teacher/classes/TeacherClassesPage";
 import TeacherStudentsPage from "../pages/teacher/students/TeacherStudentsPage";
@@ -71,6 +72,7 @@ export function AppRouter() {
             <Route path="/parent" element={<ParentLayout />}>
               <Route index element={<Navigate to="students" replace />} />
               <Route path="students" element={<ParentStudentsPage />} />
+              <Route path="leave-requests" element={<ParentLeaveRequestsPage />} />
               <Route path="grades" element={<StudentsPage view="grades" />} />
               <Route
                 path="timetable"
