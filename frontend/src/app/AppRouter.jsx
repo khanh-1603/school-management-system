@@ -9,6 +9,7 @@ import StudentsPage from "../pages/parent/StudentsPage";
 import ParentStudentsPage from "../pages/parent/students/ParentStudentsPage";
 import ParentLeaveRequestsPage from "../pages/parent/leave-requests/ParentLeaveRequestsPage";
 import ParentAttendancePage from "../pages/parent/attendance/ParentAttendancePage";
+import ParentTimetablePage from "../pages/parent/timetable/ParentTimetablePage";
 
 import TeacherClassesPage from "../pages/teacher/classes/TeacherClassesPage";
 import TeacherStudentsPage from "../pages/teacher/students/TeacherStudentsPage";
@@ -78,7 +79,7 @@ export function AppRouter() {
               <Route path="grades" element={<StudentsPage view="grades" />} />
               <Route
                 path="timetable"
-                element={<StudentsPage view="timetable" />}
+                element={<ParentTimetablePage />}
               />
               <Route
                 path="announcements"
