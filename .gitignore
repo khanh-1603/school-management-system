@@ -42,3 +42,4 @@ backend/data/
 *.log
 
 frontend/review_bundle.txt
+.unlighthouse/
